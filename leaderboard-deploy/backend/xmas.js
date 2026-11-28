@@ -117,6 +117,13 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
     res.json({ ok: true, tickets: e.tickets });
   });
 
+  // ticket-bot: one member's own ticket count
+  app.get('/xmas/entrant/:id', (req, res) => {
+    if (!fromBot(req)) return res.status(403).json({ error: 'Forbidden' });
+    const e = data.entrants[req.params.id];
+    res.json({ tickets: e ? (e.tickets || 0) : 0, totalTickets: entrantList().reduce((s, x) => s + x.tickets, 0) });
+  });
+
   app.post('/admin/xmas/day', (req, res) => {
     if (!admin(req)) return res.status(403).json({ error: 'Forbidden' });
     const d = data.days[Number(req.body.day)];
