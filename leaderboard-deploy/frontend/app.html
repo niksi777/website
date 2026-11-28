@@ -4851,7 +4851,7 @@ function fmt(s){return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;}
 
 // ==================== CHRISTMAS CALENDAR ====================
 
-function XmasWheel({ wheel, winners, prize, day, onClose }) {
+function XmasWheel({ wheel, winners, prize, day, testDay, onClose }) {
   const cvRef = React.useRef(null);
   const slices = React.useRef({});
   const rotRef = React.useRef(0);
@@ -4904,7 +4904,7 @@ function XmasWheel({ wheel, winners, prize, day, onClose }) {
   return (
     <div className="xw-overlay">
       <div className="xw-box">
-        <div className="xw-kicker">{day ? 'DOOR ' + day : 'TEST - NOTHING IS SAVED'}</div>
+        <div className="xw-kicker">{day ? 'DOOR ' + day : (testDay ? 'TEST OF DOOR ' + testDay : 'TEST') + ' - NOTHING IS SAVED'}</div>
         <div className="xw-prize">{winners.length > 1 ? winners.length + ' x ' : ''}{prize}</div>
         <div className="xw-wheel-wrap">
           <div className="xw-pointer"/>
@@ -4967,7 +4967,8 @@ function CalendarPage() {
   async function testSpin() {
     if (busy) return;
     setBusy(true); setMsg('');
-    try { setSpin(await post('/admin/xmas/open', { test: true })); }
+    const next = st.days.find(d => !d.opened);
+    try { setSpin(await post('/admin/xmas/open', { test: true, day: next ? next.day : undefined })); }
     catch (e) { setMsg(e.message); }
     setBusy(false);
   }
@@ -4998,7 +4999,7 @@ function CalendarPage() {
       </div>
 
       {today === 0 && <div className="xc-note">The first door opens December 1.</div>}
-      {isAdmin && <div className="xc-note">Only you see this: <button className="xc-mini" style={{borderColor:'rgba(255,255,255,.4)',color:'#fff',marginLeft:8}} disabled={busy} onClick={testSpin}>TEST THE WHEEL</button> <span style={{color:'var(--mu)',marginLeft:8}}>Spins a rehearsal draw. Nothing is saved or posted.</span></div>}
+      {isAdmin && <div className="xc-note">Only you see this: <button className="xc-mini" style={{borderColor:'rgba(255,255,255,.4)',color:'#fff',marginLeft:8}} disabled={busy} onClick={testSpin}>TEST DOOR {(st.days.find(d => !d.opened) || {}).day || ''}</button> <span style={{color:'var(--mu)',marginLeft:8}}>Rehearses the next door with the real tickets. Nothing is saved or posted.</span></div>}
       {msg && <div className="xc-note xc-err">{msg}</div>}
 
       <div className="xc-grid">
@@ -5073,7 +5074,7 @@ function CalendarPage() {
         </div>
       )}
 
-      {spin && <XmasWheel wheel={spin.wheel} winners={spin.winners} prize={spin.prize} day={spin.day} onClose={() => { setSpin(null); loadState(); }}/>}
+      {spin && <XmasWheel wheel={spin.wheel} winners={spin.winners} prize={spin.prize} day={spin.day} testDay={spin.testDay} onClose={() => { setSpin(null); loadState(); }}/>}
     </div>
   );
 }

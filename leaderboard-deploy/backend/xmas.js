@@ -149,7 +149,10 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
     if (req.body.test) {
       let demo = entrantList();
       if (!demo.length) demo = ['Rudolph', 'Frosty', 'Grinch', 'Elf', 'Santa', 'Snowman'].map((name, i) => ({ id: 'demo' + i, name, tickets: [8, 5, 3, 2, 1, 1][i] }));
-      return res.json({ ok: true, test: true, day: 0, prize: 'TEST SPIN', count: 3, winners: drawMany(demo, 3).map(slim), wheel: demo.map(slim) });
+      // with a day it rehearses that door: same number of winners and same prize, still nothing saved or posted
+      const td = data.days[Number(req.body.day)];
+      const count = td ? (td.count || 1) : 3;
+      return res.json({ ok: true, test: true, day: 0, testDay: td ? Number(req.body.day) : 0, prize: td ? td.prize : 'TEST SPIN', count, winners: drawMany(demo, count).map(slim), wheel: demo.map(slim) });
     }
     const day = Number(req.body.day);
     const d = data.days[day];
