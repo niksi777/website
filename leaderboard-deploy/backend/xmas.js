@@ -10,12 +10,12 @@ const YEAR = 2026;
 const TOTAL_POOL = 1500;
 const MAX_WINNERS = 10;
 const SPIN_SECONDS = 7;
-// [winners, dollars each, prize]: mixed on purpose, bigger on weekends (5-6, 12-13, 19-20) and towards Christmas Eve; sums to 1500
+// [winners, dollars each, prize]: spread out on purpose so big and small doors alternate; door 24 is the biggest; sums to 1500
 const DEFAULT_DAYS = [
-  [5, 5, 'Tip'], [1, 20, 'Bonus Buy'], [2, 15, 'Tip'], [1, 40, 'Bonus Buy'], [5, 10, 'Tip'], [1, 50, 'Tip'],
-  [3, 10, 'Tip'], [2, 20, 'Bonus Buy'], [6, 5, 'Tip'], [1, 40, 'Bonus Buy'], [3, 15, 'Tip'], [1, 60, 'Bonus Buy'],
-  [6, 10, 'Tip'], [2, 20, 'Bonus Buy'], [1, 40, 'Tip'], [3, 15, 'Tip'], [1, 60, 'Bonus Buy'], [5, 10, 'Tip'],
-  [1, 80, 'Bonus Buy'], [4, 20, 'Tip'], [3, 20, 'Bonus Buy'], [1, 75, 'Tip'], [5, 30, 'Tip'], [2, 150, 'Tip'],
+  [1, 50, 'Tip'], [6, 5, 'Tip'], [1, 40, 'Bonus Buy'], [2, 15, 'Tip'], [1, 80, 'Bonus Buy'], [5, 5, 'Tip'],
+  [2, 20, 'Bonus Buy'], [6, 10, 'Tip'], [1, 20, 'Bonus Buy'], [1, 75, 'Tip'], [3, 10, 'Tip'], [1, 60, 'Bonus Buy'],
+  [5, 30, 'Tip'], [1, 40, 'Bonus Buy'], [3, 15, 'Tip'], [3, 20, 'Bonus Buy'], [1, 40, 'Tip'], [5, 10, 'Tip'],
+  [1, 60, 'Bonus Buy'], [3, 15, 'Tip'], [4, 20, 'Tip'], [2, 20, 'Bonus Buy'], [5, 10, 'Tip'], [2, 150, 'Tip'],
 ];
 
 function defaults() {
