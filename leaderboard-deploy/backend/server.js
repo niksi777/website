@@ -2041,7 +2041,9 @@ const ADMIN_USERNAMES = ['niksi777', 'niksibot'];
 const isAdminUser = (username) => ADMIN_USERNAMES.includes((username || '').toLowerCase());
 const ACCOUNTS_PATH = require('path').join(__dirname, '../../accounts.json');
 const SESSIONS_PATH = require('path').join(__dirname, '../../sessions.json');
-const SESSION_TTL = 30 * 24 * 60 * 60 * 1000; // 30 days
+// A login lasts a year from the last visit, so someone who keeps coming back is never asked to log in again.
+const SESSION_TTL = 365 * 24 * 60 * 60 * 1000;
+const sessionIdle = (sess) => Date.now() - (sess.lastSeen || sess.createdAt);
 
 function loadAccounts() {
   try { return JSON.parse(require('fs').readFileSync(ACCOUNTS_PATH, 'utf8')); } catch { return {}; }
@@ -2060,7 +2062,7 @@ try {
   const stored = JSON.parse(require('fs').readFileSync(SESSIONS_PATH, 'utf8'));
   const now = Date.now();
   Object.entries(stored).forEach(([id, sess]) => {
-    if (now - sess.createdAt < SESSION_TTL) sessions[id] = sess;
+    if (sessionIdle(sess) < SESSION_TTL) sessions[id] = sess;
   });
   console.log(`[sessions] Loaded ${Object.keys(sessions).length} active sessions`);
 } catch { /* no sessions file yet */ }
@@ -2126,7 +2128,9 @@ app.get('/auth/me', (req, res) => {
   const sessionId = req.query.session || req.headers['x-session-id'];
   const session = sessions[sessionId];
   if (!session) return res.status(401).json({ error: 'Not logged in' });
-  if (Date.now() - session.createdAt > SESSION_TTL) { delete sessions[sessionId]; saveSessions(); return res.status(401).json({ error: 'Session expired' }); }
+  if (sessionIdle(session) > SESSION_TTL) { delete sessions[sessionId]; saveSessions(); return res.status(401).json({ error: 'Session expired' }); }
+  // note the visit (at most once a day, to keep the file quiet) so the year starts over
+  if (Date.now() - (session.lastSeen || 0) > 24 * 60 * 60 * 1000) { session.lastSeen = Date.now(); saveSessions(); }
   try {
     const ptsData = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../points.json'), 'utf8'));
     session.points = ptsData[session.username] || 0;
