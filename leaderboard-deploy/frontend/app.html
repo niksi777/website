@@ -5119,7 +5119,7 @@ function CalendarPage() {
 
       <div className="xc-card">
         <div className="xc-card-h"><span>TICKETS IN THE WHEEL</span><span>{st.totalTickets} TOTAL</span></div>
-        {st.entrants.length === 0 ? <div className="xc-empty">No tickets yet. Be the first.</div> : st.entrants.map((e, i) => (
+        {!isAdmin ? <div className="xc-empty">{st.totalTickets > 0 ? 'Who has tickets is private. Press My tickets in the Discord to see your own.' : 'No tickets yet. Be the first.'}</div> : st.entrants.length === 0 ? <div className="xc-empty">No tickets yet.</div> : st.entrants.map((e, i) => (
           <div key={e.id || e.name + i} className="xc-row">
             <span className="xc-rname">{e.name}{isAdmin && e.reels ? <em> · {e.reels}</em> : null}</span>
             <span className="xc-rpct">{(e.tickets / st.totalTickets * 100).toFixed(1)}%</span>

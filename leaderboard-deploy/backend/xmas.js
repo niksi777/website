@@ -123,7 +123,8 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
       today: todayDay(), totalPool: TOTAL_POOL, days,
       planned: plan ? Object.values(data.days).reduce((s, d) => s + (Number(d.amount) || 0) * (Number(d.count) || 1), 0) : undefined,
       totalTickets: list.reduce((s, e) => s + e.tickets, 0),
-      entrants: list.map(e => isAdmin ? e : { name: e.name, tickets: e.tickets }),
+      // who has tickets is private: only the owner gets the list
+      entrants: isAdmin ? list : [],
     });
   });
 
@@ -131,7 +132,17 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
   app.get('/xmas/proof/:day', (req, res) => {
     const d = data.days[Number(req.params.day)];
     if (!d || !d.opened || !d.proof) return res.status(404).json({ error: 'No proof for that door yet' });
-    res.json({ day: Number(req.params.day), hash: sha256(d.seed), serverSeed: d.seed, clientSeed: d.proof.clientSeed, rounds: d.proof.rounds });
+    // who has tickets is private, so everyone except the door's winners is shown as "Player N"
+    const won = new Set();
+    d.proof.rounds.forEach(r => r.draws.forEach(pos => won.add(r.tickets[r.order[pos]].name)));
+    const alias = {};
+    const mask = (name) => won.has(name) ? name : (alias[name] || (alias[name] = 'Player ' + (Object.keys(alias).length + 1)));
+    const rounds = d.proof.rounds.map(r => {
+      const out = Object.assign({}, r, { tickets: r.tickets.map(t => ({ name: mask(t.name), no: t.no })) });
+      if (out.note) out.note = out.note.replace(/ \(.*\), whose/, ', whose');
+      return out;
+    });
+    res.json({ day: Number(req.params.day), hash: sha256(d.seed), serverSeed: d.seed, clientSeed: d.proof.clientSeed, rounds });
   });
 
   // ticket-bot: tickets confirmed in a Discord ticket
@@ -149,6 +160,13 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
     data.log.push({ at: Date.now(), type: 'add', discordId, name: e.name, tickets: n, deposit: Number(deposit) || 0 });
     save();
     res.json({ ok: true, tickets: e.tickets });
+  });
+
+  // ticket-bot: the whole list, for the owner's private channel
+  app.get('/xmas/entrants', (req, res) => {
+    if (!fromBot(req)) return res.status(403).json({ error: 'Forbidden' });
+    const list = entrantList();
+    res.json({ totalTickets: list.reduce((s, e) => s + e.tickets, 0), entrants: list });
   });
 
   // ticket-bot: one member's own ticket count

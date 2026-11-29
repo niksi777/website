@@ -126,7 +126,7 @@
         </div>
       </div>
       <div class="tile" style="--i:2">
-        <div class="kicker" id="l-k">MOST TICKETS</div>
+        <div class="kicker" id="l-k">GET TICKETS</div>
         <div class="list"><div id="l-a" class="on"></div><div id="l-b"></div></div>
       </div>
     </div>
@@ -236,8 +236,8 @@
         }
 
         var next = [];
-        var top = (st.entrants || []).filter(function (e) { return e.tickets > 0; }).sort(function (x, y) { return y.tickets - x.tickets; }).slice(0, 3);
-        next.push({ title: 'MOST TICKETS', lines: top.length ? top.map(function (e, i) { return line(i + 1, e.name, e.tickets); }) : [line(0, 'BE THE FIRST')] });
+        // who has tickets is private, so this shows how to get them instead of a top list
+        next.push({ title: 'GET TICKETS', lines: [line(1, 'DEPOSIT ON REELS'), line(2, 'SEND PROOF IN DISCORD'), line(3, '$50 = 1 TICKET')] });
         var last = days.filter(function (x) { return x.opened && (x.winners || []).length; }).pop();
         if (last) {
           var w = last.winners.map(function (x) { return x.name; }), rows = w.slice(0, w.length > 3 ? 2 : 3).map(function (n) { return line(0, n); });
