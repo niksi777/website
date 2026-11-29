@@ -4851,36 +4851,63 @@ function fmt(s){return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;}
 
 // ==================== CHRISTMAS CALENDAR ====================
 
+// xmas-verify-start
+// Redoes an opened door from its seeds, the same way the server did it: sha256(server seed) must be the hash that was
+// shown beforehand, and every number is HMAC-SHA256(server seed, client seed + ':' + nonce), first 52 bits, as 0..1.
+async function xmasVerify(p) {
+  const enc = new TextEncoder();
+  const hex = (buf) => Array.from(new Uint8Array(buf)).map(x => x.toString(16).padStart(2, '0')).join('');
+  const hashOk = hex(await crypto.subtle.digest('SHA-256', enc.encode(p.serverSeed))) === p.hash;
+  const key = await crypto.subtle.importKey('raw', enc.encode(p.serverSeed), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const roll = async (nonce) => parseInt(hex(await crypto.subtle.sign('HMAC', key, enc.encode(p.clientSeed + ':' + nonce))).slice(0, 13), 16) / Math.pow(2, 52);
+  const rounds = [];
+  for (const r of p.rounds) {
+    const order = r.tickets.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(await roll(r.nonce + ':shuffle:' + i) * (i + 1));
+      const t = order[i]; order[i] = order[j]; order[j] = t;
+    }
+    const draws = [];
+    for (let k = 0; k < r.draws.length; k++) draws.push(Math.floor(await roll(r.nonce + ':draw:' + k) * order.length));
+    rounds.push({
+      note: r.note || '', places: order.length,
+      orderOk: order.length === r.order.length && order.every((v, i) => v === r.order[i]),
+      drawsOk: draws.every((v, i) => v === r.draws[i]),
+      winners: draws.map(pos => ({ pos, name: r.tickets[order[pos]].name, no: r.tickets[order[pos]].no })),
+    });
+  }
+  return { hashOk, rounds, ok: hashOk && rounds.every(r => r.orderOk && r.drawsOk) };
+}
+// xmas-verify-end
+
+// wheel: one entry per ticket, in the order the tickets sit on the wheel; each winner carries pos, its place on the wheel
 function XmasWheel({ wheel, winners, prize, day, testDay, onClose }) {
   const cvRef = React.useRef(null);
-  const slices = React.useRef({});
   const rotRef = React.useRef(0);
   const [rot, setRot] = React.useState(0);
   const [shown, setShown] = React.useState(0); // winners revealed so far
-  const total = wheel.reduce((s, e) => s + e.tickets, 0);
+  const total = wheel.length;
+  const span = Math.PI * 2 / total;
   const done = shown >= winners.length;
 
   React.useEffect(() => {
     const cv = cvRef.current, cx = cv.getContext('2d'), S = cv.width, R = S / 2;
     const COLORS = ['#c8102e', '#ffffff', '#1f7a3a', '#f4e3c1'];
-    let a = -Math.PI / 2;
-    wheel.forEach((e, i) => {
-      const span = (e.tickets / total) * Math.PI * 2;
+    wheel.forEach((t, i) => {
+      const a = -Math.PI / 2 + i * span;
       let ci = i % COLORS.length;
-      if (i === wheel.length - 1 && ci === 0 && wheel.length > 1) ci = 2; // never two reds side by side at the seam
-      cx.beginPath(); cx.moveTo(R, R); cx.arc(R, R, R - 6, a, a + span); cx.closePath();
+      if (i === total - 1 && ci === 0 && total > 1) ci = 2; // never two reds side by side at the seam
+      cx.beginPath(); cx.moveTo(R, R); cx.arc(R, R, R - 6, a, a + span + 0.002); cx.closePath();
       cx.fillStyle = COLORS[ci]; cx.fill();
-      cx.strokeStyle = 'rgba(0,0,0,.25)'; cx.lineWidth = 2; cx.stroke();
-      if (span > 0.09) {
+      if (total <= 240) { cx.strokeStyle = 'rgba(0,0,0,.25)'; cx.lineWidth = total > 90 ? 1 : 2; cx.stroke(); }
+      if (span > 0.04) {
         cx.save(); cx.translate(R, R); cx.rotate(a + span / 2);
         cx.fillStyle = (ci === 1 || ci === 3) ? '#5a0a14' : '#fff';
-        cx.font = `700 ${Math.round(S * (span > 0.3 ? 0.042 : 0.032))}px 'Barlow Condensed',sans-serif`;
+        cx.font = `700 ${Math.round(S * (span > 0.3 ? 0.042 : span > 0.075 ? 0.032 : 0.02))}px 'Barlow Condensed',sans-serif`;
         cx.textAlign = 'right'; cx.textBaseline = 'middle';
-        let label = e.name; if (label.length > 14) label = label.slice(0, 13) + '…';
+        let label = t.name; if (label.length > 14) label = label.slice(0, 13) + '…';
         cx.fillText(label, R - 22, 0); cx.restore();
       }
-      slices.current[e.id] = { mid: a + span / 2 + Math.PI / 2, span };
-      a += span;
     });
     cx.beginPath(); cx.arc(R, R, R - 6, 0, Math.PI * 2); cx.strokeStyle = '#fff'; cx.lineWidth = 8; cx.stroke();
     cx.beginPath(); cx.arc(R, R, S * 0.07, 0, Math.PI * 2); cx.fillStyle = '#fff'; cx.fill();
@@ -4889,11 +4916,11 @@ function XmasWheel({ wheel, winners, prize, day, testDay, onClose }) {
   // one spin per winner, one after the other
   React.useEffect(() => {
     if (done) return;
-    const sl = slices.current[winners[shown].id];
-    if (!sl) { setShown(shown + 1); return; }
-    // land somewhere inside the winner's slice, never right on its edge
-    const off = (Math.random() - 0.5) * sl.span * 0.7;
-    const at = ((-(sl.mid + off) * 180 / Math.PI) % 360 + 360) % 360;
+    const pos = winners[shown].pos;
+    if (pos == null || pos < 0 || pos >= total) { setShown(shown + 1); return; }
+    // land somewhere inside the winning ticket's slice, never right on its edge
+    const mid = (pos + 0.5) * span, off = (Math.random() - 0.5) * span * 0.7;
+    const at = ((-(mid + off) * 180 / Math.PI) % 360 + 360) % 360;
     const next = (Math.floor(rotRef.current / 360) + 6) * 360 + at;
     const wait = shown === 0 ? 80 : 1600;
     const t1 = setTimeout(() => { rotRef.current = next; setRot(next); }, wait);
@@ -4901,11 +4928,13 @@ function XmasWheel({ wheel, winners, prize, day, testDay, onClose }) {
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [shown]);
 
+  const place = (w) => 'PLACE ' + (w.pos + 1) + ' OF ' + total;
   return (
     <div className="xw-overlay">
       <div className="xw-box">
         <div className="xw-kicker">{day ? 'DOOR ' + day : (testDay ? 'TEST OF DOOR ' + testDay : 'TEST') + ' - NOTHING IS SAVED'}</div>
         <div className="xw-prize">{winners.length > 1 ? winners.length + ' x ' : ''}{prize}</div>
+        <div className="xw-kicker">{total} TICKETS, EACH WITH ITS OWN PLACE</div>
         <div className="xw-wheel-wrap">
           <div className="xw-pointer"/>
           <canvas ref={cvRef} width="720" height="720" className="xw-wheel" style={{transform:`rotate(${rot}deg)`}}/>
@@ -4913,8 +4942,8 @@ function XmasWheel({ wheel, winners, prize, day, testDay, onClose }) {
         <div className="xw-result">
           <div className="xw-kicker">{winners.length > 1 ? 'WINNERS ' + shown + ' OF ' + winners.length : 'WINNER'}</div>
           {winners.length === 1
-            ? <div className="xw-winner" style={{opacity: done ? 1 : 0}}>{winners[0].name}</div>
-            : <div className="xw-list">{winners.map((w, i) => <span key={i} className={i < shown ? 'on' : ''}>{i < shown ? w.name : '?'}</span>)}</div>}
+            ? <div className="xw-winner" style={{opacity: done ? 1 : 0}}>{winners[0].name}<div className="xw-sub">{winners[0].pos != null ? place(winners[0]) : ''}</div></div>
+            : <div className="xw-list">{winners.map((w, i) => <span key={i} className={i < shown ? 'on' : ''} title={w.pos != null ? place(w) : ''}>{i < shown ? w.name : '?'}</span>)}</div>}
         </div>
         {done && <button className="xc-btn" onClick={onClose}>CLOSE</button>}
       </div>
@@ -4942,6 +4971,20 @@ function CalendarPage() {
   const [spin, setSpin] = React.useState(null);
   const [msg, setMsg] = React.useState('');
   const [busy, setBusy] = React.useState(false);
+  const [seed, setSeed] = React.useState(''); // client seed for the next opening, for example a word from chat
+  const [fair, setFair] = React.useState(false);
+  const [proofs, setProofs] = React.useState({});
+  const clientSeed = () => seed.trim() || Array.from(crypto.getRandomValues(new Uint8Array(8))).map(x => x.toString(16).padStart(2, '0')).join('');
+  async function verifyDoor(day) {
+    setProofs(p => ({ ...p, [day]: { busy: true } }));
+    try {
+      const r = await fetch('/xmas/proof/' + day);
+      if (!r.ok) throw new Error('No proof is saved for this door.');
+      const p = await r.json();
+      const res = await xmasVerify(p);
+      setProofs(x => ({ ...x, [day]: { p, res } }));
+    } catch (e) { setProofs(x => ({ ...x, [day]: { error: e.message } })); }
+  }
   const [plan, setPlan] = React.useState(false); // prize editor open: the only time closed doors are revealed
   const q = isAdmin ? '?session=' + sessionId : '';
 
@@ -4961,7 +5004,7 @@ function CalendarPage() {
     const reroll = index != null;
     if (reroll && !window.confirm('Draw a new winner instead of ' + name + ' for door ' + day + '?')) return;
     setBusy(true); setMsg('');
-    try { const d = await post('/admin/xmas/open', { day, reroll, index }); setSpin(d); }
+    try { const d = await post('/admin/xmas/open', { day, reroll, index, clientSeed: clientSeed() }); setSpin(d); }
     catch (e) { setMsg(e.message); }
     setBusy(false);
   }
@@ -4969,7 +5012,7 @@ function CalendarPage() {
     if (busy) return;
     setBusy(true); setMsg('');
     const next = st.days.find(d => !d.opened);
-    try { setSpin(await post('/admin/xmas/open', { test: true, day: next ? next.day : undefined })); }
+    try { setSpin(await post('/admin/xmas/open', { test: true, day: next ? next.day : undefined, clientSeed: clientSeed() })); }
     catch (e) { setMsg(e.message); }
     setBusy(false);
   }
@@ -5000,7 +5043,9 @@ function CalendarPage() {
       </div>
 
       {today === 0 && <div className="xc-note">The first door opens December 1.</div>}
-      {isAdmin && <div className="xc-note">Only you see this: <button className="xc-mini" style={{borderColor:'rgba(255,255,255,.4)',color:'#fff',marginLeft:8}} disabled={busy} onClick={testSpin}>TEST DOOR {(st.days.find(d => !d.opened) || {}).day || ''}</button> <span style={{color:'var(--mu)',marginLeft:8}}>Rehearses the next door with the real tickets. Nothing is saved or posted.</span></div>}
+      {isAdmin && <div className="xc-note">Only you see this: <button className="xc-mini" style={{borderColor:'rgba(255,255,255,.4)',color:'#fff',marginLeft:8}} disabled={busy} onClick={testSpin}>TEST DOOR {(st.days.find(d => !d.opened) || {}).day || ''}</button> <span style={{color:'var(--mu)',marginLeft:8}}>Rehearses the next door with the real tickets. Nothing is saved or posted.</span>
+        <div style={{marginTop:10}}><input className="xc-inp" style={{maxWidth:280,textAlign:'center'}} type="text" maxLength="64" placeholder="Seed from chat (optional)" value={seed} onChange={ev => setSeed(ev.target.value)}/>
+        <div style={{color:'var(--mu)',fontSize:12,marginTop:4}}>Used as the client seed for the next door you open. Left empty, a random one is made.</div></div></div>}
       {msg && <div className="xc-note xc-err">{msg}</div>}
 
       <div className="xc-grid">
@@ -5042,6 +5087,35 @@ function CalendarPage() {
           ))}
         </div>
       )}
+
+      <div className="xc-card" style={{textAlign:'center'}}>
+        <div className="xc-card-h" style={{justifyContent:'center'}}><span>PROVABLY FAIR</span></div>
+        <p style={{color:'var(--mu)',fontSize:13,lineHeight:1.5,maxWidth:640,margin:'0 auto 10px'}}>Every ticket has its own place on the wheel. For each door the places are shuffled and the winning places are picked from two seeds: a secret server seed, and a client seed chosen on stream when the door opens. The hash of each server seed is shown here before the door opens and the seed itself after, so anyone can check that nothing was changed.</p>
+        <button className="xc-mini" onClick={() => setFair(!fair)}>{fair ? 'HIDE THE SEEDS' : 'SHOW THE SEEDS'}</button>
+        {fair && st.days.map(d => {
+          const pr = proofs[d.day];
+          return (
+            <div key={d.day} className="xc-row" style={{flexWrap:'wrap',justifyContent:'center',gap:8}}>
+              <span className="xc-rday">DEC {d.day}</span>
+              <code style={{fontSize:11,wordBreak:'break-all',color:'var(--mu)'}} title="sha256 of the server seed">{d.hash}</code>
+              {d.opened && <button className="xc-mini" disabled={pr && pr.busy} onClick={() => verifyDoor(d.day)}>VERIFY</button>}
+              {pr && pr.error && <div style={{flexBasis:'100%',fontSize:12,color:'#f5a623'}}>{pr.error}</div>}
+              {pr && pr.res && (
+                <div style={{flexBasis:'100%',fontSize:12,lineHeight:1.6,wordBreak:'break-all'}}>
+                  <div style={{color: pr.res.ok ? '#22c55e' : '#ef4444',fontWeight:700}}>{pr.res.ok ? 'VERIFIED: THE RESULT MATCHES THE SEEDS' : 'DOES NOT MATCH'}</div>
+                  <div style={{color:'var(--mu)'}}>Server seed: <code>{pr.p.serverSeed}</code></div>
+                  <div style={{color:'var(--mu)'}}>Client seed: <code>{pr.p.clientSeed}</code></div>
+                  <div style={{color:'var(--mu)'}}>The server seed gives the hash shown above: {pr.res.hashOk ? 'yes' : 'NO'}</div>
+                  {pr.res.rounds.map((r, i) => (
+                    <div key={i} style={{color:'var(--mu)'}}>{r.note ? r.note + '. ' : ''}{r.places} tickets on the wheel, places match: {r.orderOk ? 'yes' : 'NO'}, winning places match: {r.drawsOk ? 'yes' : 'NO'}.
+                      {' '}{r.winners.map((w, k) => <span key={k} style={{color:'#fff'}}>{k ? ', ' : ''}Place {w.pos + 1}: {w.name} (ticket {w.no})</span>)}</div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
 
       <div className="xc-card">
         <div className="xc-card-h"><span>TICKETS IN THE WHEEL</span><span>{st.totalTickets} TOTAL</span></div>

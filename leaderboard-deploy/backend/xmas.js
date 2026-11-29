@@ -1,4 +1,5 @@
-// Christmas calendar: 24 doors, a prize a day, winners drawn on a wheel weighted by tickets.
+// Christmas calendar: 24 doors, a prize a day, winners drawn on a wheel where every ticket has its own place.
+// The places and the winners come from a provably fair seed (see "provably fair" below).
 // Tickets come from Reels deposits ($50 = 1 ticket) that the owner confirms in a Discord ticket (ticket-bot/xmas.js).
 const fs = require('fs');
 const path = require('path');
@@ -30,6 +31,12 @@ function load() {
   return defaults();
 }
 let data = load();
+// every door gets a secret seed up front; only its hash is shown until the door has been opened
+(function ensureSeeds() {
+  let changed = false;
+  Object.values(data.days).forEach(d => { if (!d.seed) { d.seed = crypto.randomBytes(32).toString('hex'); changed = true; } });
+  if (changed) try { fs.writeFileSync(DATA_PATH, JSON.stringify(data, null, 2)); } catch (e) { console.error('[xmas] could not save seeds:', e.message); }
+})();
 function save() { fs.writeFileSync(DATA_PATH, JSON.stringify(data, null, 2)); }
 
 // the day of December in Denmark; 0 before the calendar starts, 25 once it is over
@@ -49,24 +56,42 @@ function entrantList() {
     .sort((a, b) => b.tickets - a.tickets || a.name.localeCompare(b.name));
 }
 
-function drawOne(list) {
-  const total = list.reduce((s, e) => s + e.tickets, 0);
-  if (!total) return null;
-  let pick = crypto.randomInt(total);
-  for (const e of list) { if (pick < e.tickets) return e; pick -= e.tickets; }
-  return list[list.length - 1];
+// ---- provably fair ----
+// Before a door opens only sha256(server seed) is public. When it opens, a client seed is chosen (by the owner, for
+// example a word from chat). Every number used comes from HMAC-SHA256(server seed, client seed + ':' + nonce), so once
+// the server seed is shown anyone can redo the shuffle and the draws and see that nothing was changed.
+const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
+// a number from 0 up to (not including) 1, from the first 52 bits of the HMAC
+function roll(serverSeed, clientSeed, nonce) {
+  return parseInt(crypto.createHmac('sha256', serverSeed).update(clientSeed + ':' + nonce).digest('hex').slice(0, 13), 16) / Math.pow(2, 52);
 }
-// n separate draws, each weighted by tickets; the same person can win more than once, so more tickets always help
-function drawMany(list, n) {
+// one row per ticket, in a fixed order anyone can rebuild from the public list: by name, then ticket number
+function ticketList(list) {
+  const sorted = list.slice().sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : x.id < y.id ? -1 : 1));
   const out = [];
-  for (let i = 0; i < n; i++) {
-    const w = drawOne(list);
-    if (!w) break;
-    out.push(w);
-  }
+  sorted.forEach(e => { for (let no = 1; no <= e.tickets; no++) out.push({ id: e.id, name: e.name, no }); });
   return out;
 }
-const slim = (e) => ({ id: e.id, name: e.name, tickets: e.tickets });
+// one round: shuffle the tickets onto the wheel (Fisher-Yates), then pick 'count' winning places.
+// Each pick is over the whole wheel, so the same ticket can win again and more tickets always help.
+function playRound(list, count, serverSeed, clientSeed, nonce) {
+  const tickets = ticketList(list);
+  const order = tickets.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(roll(serverSeed, clientSeed, nonce + ':shuffle:' + i) * (i + 1));
+    const t = order[i]; order[i] = order[j]; order[j] = t;
+  }
+  const draws = [];
+  for (let k = 0; k < count && order.length; k++) draws.push(Math.floor(roll(serverSeed, clientSeed, nonce + ':draw:' + k) * order.length));
+  const byId = {}; list.forEach(e => { byId[e.id] = e; });
+  return {
+    round: { nonce, tickets: tickets.map(t => ({ name: t.name, no: t.no })), order, draws },
+    wheel: order.map(i => ({ id: tickets[i].id, name: tickets[i].name, no: tickets[i].no })),
+    winners: draws.map(pos => { const t = tickets[order[pos]]; return Object.assign({}, byId[t.id], { pos, no: t.no }); }),
+  };
+}
+const cleanSeed = (v) => String(v == null ? '' : v).replace(/[^\x20-\x7e]/g, '').trim().slice(0, 64);
+const slim = (e) => ({ id: e.id, name: e.name, tickets: e.tickets, pos: e.pos, no: e.no });
 
 async function notifyBot(route, body) {
   try {
@@ -91,7 +116,8 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
       const d = data.days[day];
       const show = d.opened || plan;
       return { day, opened: !!d.opened, openedAt: d.openedAt || null, winners: (d.winners || []).map(w => ({ name: w.name })),
-        count: show ? d.count : null, amount: show ? d.amount : null, prize: show ? d.prize : null };
+        count: show ? d.count : null, amount: show ? d.amount : null, prize: show ? d.prize : null,
+        hash: sha256(d.seed), proof: !!(d.opened && d.proof) };
     });
     res.json({
       today: todayDay(), totalPool: TOTAL_POOL, days,
@@ -99,6 +125,13 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
       totalTickets: list.reduce((s, e) => s + e.tickets, 0),
       entrants: list.map(e => isAdmin ? e : { name: e.name, tickets: e.tickets }),
     });
+  });
+
+  // everything needed to check an opened door; the server seed is never shown before that
+  app.get('/xmas/proof/:day', (req, res) => {
+    const d = data.days[Number(req.params.day)];
+    if (!d || !d.opened || !d.proof) return res.status(404).json({ error: 'No proof for that door yet' });
+    res.json({ day: Number(req.params.day), hash: sha256(d.seed), serverSeed: d.seed, clientSeed: d.proof.clientSeed, rounds: d.proof.rounds });
   });
 
   // ticket-bot: tickets confirmed in a Discord ticket
@@ -160,7 +193,8 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
       // a test never shows what is behind the door: one winner and no prize, nothing saved or posted
       const td = data.days[Number(req.body.day)];
       const count = 1;
-      return res.json({ ok: true, test: true, day: 0, testDay: td ? Number(req.body.day) : 0, prize: 'TEST SPIN', count, winners: drawMany(demo, count).map(slim), wheel: demo.map(slim) });
+      const t = playRound(demo, count, crypto.randomBytes(32).toString('hex'), cleanSeed(req.body.clientSeed) || crypto.randomBytes(8).toString('hex'), 'test');
+      return res.json({ ok: true, test: true, day: 0, testDay: td ? Number(req.body.day) : 0, prize: 'TEST SPIN', count, winners: t.winners.map(slim), wheel: t.wheel });
     }
     const day = Number(req.body.day);
     const d = data.days[day];
@@ -173,19 +207,28 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
       const index = Number(req.body.index);
       if (!d.opened || !d.winners[index]) return res.status(400).json({ error: 'No such winner to redraw' });
       const pool = list.filter(e => e.id !== d.winners[index].id);
-      const w = drawOne(pool);
-      if (!w) return res.status(400).json({ error: 'Nobody else has tickets' });
+      if (!pool.length) return res.status(400).json({ error: 'Nobody else has tickets' });
+      // a redraw is its own round with its own nonce, on the same seeds as the door
+      if (!d.proof) d.proof = { clientSeed: cleanSeed(req.body.clientSeed) || crypto.randomBytes(8).toString('hex'), rounds: [] };
+      const redraws = d.proof.rounds.filter(r => String(r.nonce).indexOf(':redraw:') > 0).length;
+      const rr = playRound(pool, 1, d.seed, d.proof.clientSeed, day + ':redraw:' + (redraws + 1));
+      const w = rr.winners[0];
       const old = d.winners[index];
+      rr.round.note = 'Redraw of winner ' + (index + 1) + ' (' + old.name + '), whose tickets are left out';
+      d.proof.rounds.push(rr.round);
       d.winners[index] = { id: w.id, name: w.name, reels: w.reels, tickets: w.tickets };
       data.log.push({ at: Date.now(), type: 'reroll', day, from: old.name, winner: w.name, discordId: w.id, prize: d.prize });
       save();
       setTimeout(() => notifyBot('/winner', { day, prize: d.prize, winners: [slim(w)], reroll: true }), (SPIN_SECONDS + 2) * 1000);
-      return res.json({ ok: true, day, prize: d.prize, count: 1, winners: [slim(w)], wheel: pool.map(slim) });
+      return res.json({ ok: true, day, prize: d.prize, count: 1, winners: [slim(w)], wheel: rr.wheel });
     }
 
     if (d.opened) return res.status(400).json({ error: 'That door is already open' });
-    const winners = drawMany(list, d.count || 1);
-    if (!winners.length) return res.status(400).json({ error: 'Nobody has tickets yet' });
+    if (!list.length) return res.status(400).json({ error: 'Nobody has tickets yet' });
+    const clientSeed = cleanSeed(req.body.clientSeed) || crypto.randomBytes(8).toString('hex');
+    const played = playRound(list, d.count || 1, d.seed, clientSeed, String(day));
+    const winners = played.winners;
+    d.proof = { clientSeed, rounds: [played.round] };
     d.opened = true;
     d.openedAt = Date.now();
     d.winners = winners.map(w => ({ id: w.id, name: w.name, reels: w.reels, tickets: w.tickets }));
@@ -193,6 +236,6 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
     save();
     // the announcement waits for the wheel on the page to finish every spin
     setTimeout(() => notifyBot('/winner', { day, prize: d.prize, winners: winners.map(slim) }), (winners.length * (SPIN_SECONDS + 2) + 2) * 1000);
-    res.json({ ok: true, day, prize: d.prize, count: d.count, winners: winners.map(slim), wheel: list.map(slim) });
+    res.json({ ok: true, day, prize: d.prize, count: d.count, winners: winners.map(slim), wheel: played.wheel });
   });
 };
