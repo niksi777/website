@@ -266,7 +266,7 @@
         cx.clearRect(0, 0, W, H);
         for (var k = 0; k < flakes.length; k++) {
           var f = flakes[k];
-          f.y += f.v * dt * 3.3; f.p += dt * 0.6;
+          f.y += f.v * dt * 6; f.p += dt * 0.9;
           if (f.y > 1.05) { f.y = -0.05; f.x = Math.random(); }
           cx.globalAlpha = f.a;
           cx.fillStyle = '#fff';
