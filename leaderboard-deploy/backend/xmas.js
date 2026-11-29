@@ -85,16 +85,17 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
   // public state; what is behind a closed door stays hidden unless the owner asks
   app.get('/xmas/state', (req, res) => {
     const isAdmin = admin(req);
+    const plan = isAdmin && req.query.plan === '1'; // only the prize editor asks for this
     const list = entrantList();
     const days = Object.keys(data.days).map(Number).sort((a, b) => a - b).map(day => {
       const d = data.days[day];
-      const show = d.opened || isAdmin;
+      const show = d.opened || plan;
       return { day, opened: !!d.opened, openedAt: d.openedAt || null, winners: (d.winners || []).map(w => ({ name: w.name })),
         count: show ? d.count : null, amount: show ? d.amount : null, prize: show ? d.prize : null };
     });
     res.json({
       today: todayDay(), totalPool: TOTAL_POOL, days,
-      planned: isAdmin ? Object.values(data.days).reduce((s, d) => s + (Number(d.amount) || 0) * (Number(d.count) || 1), 0) : undefined,
+      planned: plan ? Object.values(data.days).reduce((s, d) => s + (Number(d.amount) || 0) * (Number(d.count) || 1), 0) : undefined,
       totalTickets: list.reduce((s, e) => s + e.tickets, 0),
       entrants: list.map(e => isAdmin ? e : { name: e.name, tickets: e.tickets }),
     });
@@ -156,10 +157,10 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
     if (req.body.test) {
       let demo = entrantList();
       if (!demo.length) demo = ['Rudolph', 'Frosty', 'Grinch', 'Elf', 'Santa', 'Snowman'].map((name, i) => ({ id: 'demo' + i, name, tickets: [8, 5, 3, 2, 1, 1][i] }));
-      // with a day it rehearses that door: same number of winners and same prize, still nothing saved or posted
+      // a test never shows what is behind the door: one winner and no prize, nothing saved or posted
       const td = data.days[Number(req.body.day)];
-      const count = td ? (td.count || 1) : 3;
-      return res.json({ ok: true, test: true, day: 0, testDay: td ? Number(req.body.day) : 0, prize: td ? td.prize : 'TEST SPIN', count, winners: drawMany(demo, count).map(slim), wheel: demo.map(slim) });
+      const count = 1;
+      return res.json({ ok: true, test: true, day: 0, testDay: td ? Number(req.body.day) : 0, prize: 'TEST SPIN', count, winners: drawMany(demo, count).map(slim), wheel: demo.map(slim) });
     }
     const day = Number(req.body.day);
     const d = data.days[day];

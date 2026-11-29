@@ -4942,11 +4942,12 @@ function CalendarPage() {
   const [spin, setSpin] = React.useState(null);
   const [msg, setMsg] = React.useState('');
   const [busy, setBusy] = React.useState(false);
+  const [plan, setPlan] = React.useState(false); // prize editor open: the only time closed doors are revealed
   const q = isAdmin ? '?session=' + sessionId : '';
 
   const loadState = React.useCallback(() => {
-    fetch('/xmas/state' + q).then(r => r.json()).then(setSt).catch(() => {});
-  }, [q]);
+    fetch('/xmas/state' + q + (isAdmin && plan ? '&plan=1' : '')).then(r => r.json()).then(setSt).catch(() => {});
+  }, [q, plan, isAdmin]);
   React.useEffect(() => { loadState(); const t = setInterval(loadState, 15000); return () => clearInterval(t); }, [loadState]);
 
   async function post(url, body) {
@@ -5018,7 +5019,6 @@ function CalendarPage() {
                 </div>
               ) : (
                 <div className="xc-in">
-                  {isAdmin && d.prize && <div className="xc-dprize dim">{label(d)}</div>}
                   {canOpen ? <button className="xc-btn" disabled={busy} onClick={() => openDoor(d.day)}>OPEN</button>
                     : <div className="xc-dstate">{isToday ? 'OPENS TODAY' : d.day < today ? 'NOT OPENED' : 'DEC ' + d.day}</div>}
                 </div>
@@ -5056,8 +5056,15 @@ function CalendarPage() {
         ))}
       </div>
 
-      {isAdmin && st.planned != null && (
+      {isAdmin && !plan && (
+        <div className="xc-card" style={{textAlign:'center'}}>
+          <div className="xc-card-h" style={{justifyContent:'center'}}><span>THE PRIZES BEHIND THE DOORS ARE HIDDEN FROM YOU TOO</span></div>
+          <button className="xc-mini" onClick={() => setPlan(true)}>EDIT PRIZES (REVEALS EVERY DOOR)</button>
+        </div>
+      )}
+      {isAdmin && plan && st.planned != null && (
         <div className="xc-card">
+          <div style={{textAlign:'center', marginBottom: 10}}><button className="xc-mini" onClick={() => setPlan(false)}>HIDE THE PRIZES AGAIN</button></div>
           <div className="xc-card-h"><span>PRIZES: WINNERS x DOLLARS EACH, PRIZE TEXT (ONLY YOU SEE THIS)</span>
             <span style={{color: st.planned === st.totalPool ? '#22c55e' : '#f5a623'}}>${st.planned.toLocaleString('en-US')} OF ${st.totalPool.toLocaleString('en-US')} PLANNED</span></div>
           {st.days.map(d => (
