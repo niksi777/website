@@ -1868,6 +1868,7 @@ app.get('/promo-banner', (req, res) => res.sendFile(path.join(__dirname, '../fro
 app.get('/chicken-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/chicken-banner.html')));
 app.get("/xmas-banner", (req, res) => res.sendFile(path.join(__dirname, "../frontend/xmas-banner.html")));
 app.get("/xmas-banner-tall", (req, res) => res.sendFile(path.join(__dirname, "../frontend/xmas-banner-tall.html")));
+app.get("/xmas-overlay", (req, res) => res.sendFile(path.join(__dirname, "../frontend/xmas-overlay.html")));
 app.get('/chicken-weekly-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/chicken-weekly-banner.html')));
 app.get('/gamba-weekly-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/gamba-weekly-banner.html')));
 app.get('/krush-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/krush-banner.html')));

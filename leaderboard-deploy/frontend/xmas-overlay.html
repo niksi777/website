@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"/>
+  <title>Christmas calendar stream overlay</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet"/>
+  <style>
+    /* Full stream overlay for the Christmas calendar. Made for a 1920x1080 browser source placed on top of everything.
+       Windows (see-through): game 1483x834 at 16,16 and camera 352x198 at 16,866. ?cam=0 drops the camera window,
+       ?guide paints the windows grey with their sizes. Sized from the width, so 16:9 at any size works. */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: calc(100vw / 192); }
+    html, body { width: 100vw; height: 56.25vw; overflow: hidden; background: transparent; }
+    .ov { position: relative; width: 192rem; height: 108rem; font-family: 'Barlow Condensed', sans-serif; color: #fff; text-align: center; }
+    .ov > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    .side { position: absolute; left: 151.5rem; top: 1.6rem; width: 39.3rem; height: 104.8rem; border: 0; background: transparent; }
+
+    .guide { position: absolute; display: none; align-items: center; justify-content: center; background: #3b3f46; color: #c9ced6; font-size: 3rem; font-weight: 700; letter-spacing: .1em; border-radius: 1.4rem; }
+    .show-guide .guide { display: flex; }
+    .nocam .guide.g-cam { display: none; }
+
+    /* bottom bar with the live numbers */
+    .bar { position: absolute; left: 38.4rem; top: 86.6rem; width: 111.5rem; height: 19.8rem; overflow: hidden;
+      border-radius: 1.6rem; border: .1rem solid rgba(255,255,255,.28); display: flex; align-items: stretch; padding-bottom: 1.6rem;
+      background:
+        radial-gradient(ellipse 45% 110% at 15% 0%, rgba(255,120,120,.35) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 90% at 90% 100%, rgba(0,0,0,.35) 0%, transparent 70%),
+        linear-gradient(180deg, #b3132a 0%, #8c0d1e 55%, #6a0a17 100%); }
+    .nocam .bar { left: 1.6rem; width: 148.3rem; }
+    .bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.8rem; pointer-events: none;
+      background: url(/assets/snow-bank.webp?v=3) -10rem 100% / auto 2.8rem repeat-x; }
+    .tile { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; padding: 0 2rem;
+      opacity: 0; transform: translateY(.9rem); transition: opacity .6s ease, transform .6s ease; }
+    .tile + .tile { border-left: .1rem solid rgba(255,255,255,.2); }
+    .ready .tile { opacity: 1; transform: none; transition-delay: calc(var(--i) * .15s + .3s); }
+    .tile.wide { flex: 1.25 1 0; }
+    .row { display: flex; align-items: center; justify-content: center; gap: 1.8rem; }
+    .col { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
+
+    .kicker { font-size: 1.7rem; font-weight: 700; letter-spacing: .2em; line-height: 1; color: rgba(255,255,255,.82); white-space: nowrap; }
+    .big { font-size: 4.2rem; font-weight: 800; letter-spacing: .04em; line-height: .95; text-shadow: 0 .2rem .8rem rgba(0,0,0,.3); white-space: nowrap; }
+    .gold { color: #ffd98a; }
+
+    .tk { filter: drop-shadow(0 .4rem .8rem rgba(0,0,0,.35)); }
+    .ticket { padding: .5rem 3rem .4rem; border-radius: .7rem; background: linear-gradient(160deg, #ffeeb8, #f5b942); min-width: 13rem;
+      font-size: 6.2rem; font-weight: 800; letter-spacing: .03em; line-height: .95; color: #5a0a14; white-space: nowrap;
+      -webkit-mask: radial-gradient(circle .7rem at 0 50%, #0000 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle .7rem at 100% 50%, #0000 98%, #000) 100% 0 / 51% 100% no-repeat;
+      mask: radial-gradient(circle .7rem at 0 50%, #0000 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle .7rem at 100% 50%, #0000 98%, #000) 100% 0 / 51% 100% no-repeat; }
+
+    /* calendar door that swings open when the day's door has been opened */
+    .door { position: relative; width: 7rem; height: 9.8rem; perspective: 30rem; flex: none; }
+    .door .in { position: absolute; inset: 0; border-radius: .6rem; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 55%, #fff0c0 0%, #f2b53c 50%, #8a4708 100%); box-shadow: inset 0 0 1rem rgba(0,0,0,.55);
+      font-size: 4.2rem; font-weight: 800; color: #7a1a05; }
+    .door .leaf { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.3,.7,.2,1) .6s; }
+    .door .leaf b, .door .leaf::after { position: absolute; inset: 0; border-radius: .6rem; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .door .leaf b { display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #fff, #ffe3cc);
+      border: .14rem solid #fff; box-shadow: 0 .3rem .9rem rgba(0,0,0,.35); font-size: 4.4rem; font-weight: 800; line-height: 1; color: #c8102e; }
+    .door .leaf b::after { content: ""; position: absolute; right: .5rem; top: 50%; width: .7rem; height: .7rem; margin-top: -.35rem; border-radius: 50%; background: #e0a530; }
+    .door .leaf::after { content: ""; background: linear-gradient(160deg, #e9c9b0, #c9a48a); transform: rotateY(180deg); }
+    .door.open .leaf { transform: rotateY(-115deg); }
+    .door.open { margin-left: 3rem; }
+
+    /* list tile: most tickets, taking turns with the latest winners */
+    .list { position: relative; width: 100%; max-width: 30rem; height: 11.2rem; }
+    .list > div { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: .55rem; opacity: 0; transform: translateY(.6rem); transition: opacity .6s ease, transform .6s ease; }
+    .list > div.on { opacity: 1; transform: none; }
+    .line { display: flex; align-items: baseline; gap: 1rem; font-size: 2.5rem; font-weight: 800; letter-spacing: .04em; line-height: 1; }
+    .line i { font-style: normal; width: 2.4rem; color: #ffd98a; text-align: left; }
+    .line span { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .line b { color: #ffd98a; white-space: nowrap; }
+    .line.c { justify-content: center; }
+    .line.c span { flex: none; max-width: 100%; text-align: center; }
+
+    .still * { transition: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ov" id="ov">
+    <!-- the plate with the windows cut out, and a frame around each window -->
+    <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d0911"/><stop offset="1" stop-color="#1c0408"/></linearGradient>
+        <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2485b"/><stop offset="1" stop-color="#8c0d1e"/></linearGradient>
+      </defs>
+      <path id="plate-path" fill="url(#plate)" fill-rule="evenodd"/>
+      <g id="frames" fill="none"></g>
+    </svg>
+    <div class="guide" style="left:1.6rem; top:1.6rem; width:148.3rem; height:83.4rem">GAME 1483 x 834</div>
+    <div class="guide g-cam" style="left:1.6rem; top:86.6rem; width:35.2rem; height:19.8rem">CAMERA 352 x 198</div>
+
+    <div class="bar">
+      <div class="tile" style="--i:0">
+        <div class="kicker">TICKETS IN THE WHEEL</div>
+        <div class="tk"><div class="ticket" id="t-n">0</div></div>
+        <div class="kicker gold">$50 ON REELS = 1 TICKET</div>
+      </div>
+      <div class="tile wide" style="--i:1">
+        <div class="row">
+          <div class="door" id="d-door"><div class="in">$</div><div class="leaf"><b id="d-n">1</b></div></div>
+          <div class="col">
+            <div class="kicker" id="d-k">FIRST DOOR</div>
+            <div class="big" id="d-b">DECEMBER 1</div>
+            <div class="kicker gold" id="d-s">OPENS LIVE ON STREAM</div>
+          </div>
+        </div>
+      </div>
+      <div class="tile" style="--i:2">
+        <div class="kicker" id="l-k">MOST TICKETS</div>
+        <div class="list"><div id="l-a" class="on"></div><div id="l-b"></div></div>
+      </div>
+    </div>
+
+    <iframe class="side" id="side" allowtransparency="true"></iframe>
+  </div>
+
+  <script>
+    var qs = new URLSearchParams(location.search);
+    var cam = qs.get('cam') !== '0';
+    var ov = document.getElementById('ov');
+    if (!cam) ov.classList.add('nocam');
+    if (qs.has('guide')) ov.classList.add('show-guide');
+    if (qs.has('scene')) document.body.classList.add('still');
+    document.getElementById('side').src = '/xmas-banner-tall' + location.search;
+
+    // plate: everything except the windows; then a frame around each window
+    function rr(x, y, w, h, r) {
+      return 'M' + (x + r) + ' ' + y + 'h' + (w - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r + 'v' + (h - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 -' + r + ' ' + r +
+        'h-' + (w - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 -' + r + ' -' + r + 'v-' + (h - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' -' + r + 'z';
+    }
+    var wins = [[16, 16, 1483, 834]];
+    if (cam) wins.push([16, 866, 352, 198]);
+    document.getElementById('plate-path').setAttribute('d', 'M0 0h1920v1080h-1920z' + wins.map(function (w) { return rr(w[0], w[1], w[2], w[3], 14); }).join(''));
+    document.getElementById('frames').innerHTML = wins.map(function (w) {
+      return '<path d="' + rr(w[0] - 2, w[1] - 2, w[2] + 4, w[3] + 4, 16) + '" stroke="url(#frame)" stroke-width="5"/>' +
+        '<path d="' + rr(w[0] + 1, w[1] + 1, w[2] - 2, w[3] - 2, 13) + '" stroke="rgba(255,255,255,.35)" stroke-width="1"/>';
+    }).join('');
+
+    // live numbers
+    function line(rank, name, value) {
+      var d = document.createElement('div'); d.className = 'line' + (rank ? '' : ' c');
+      if (rank) { var i = document.createElement('i'); i.textContent = rank; d.appendChild(i); }
+      var s = document.createElement('span'); s.textContent = name; d.appendChild(s);
+      if (value != null) { var b = document.createElement('b'); b.textContent = value; d.appendChild(b); }
+      return d;
+    }
+    function fill(el, lines) { el.textContent = ''; lines.forEach(function (l) { el.appendChild(l); }); }
+    function fit(el, text, max) { el.textContent = text; el.style.fontSize = text.length > max ? (4.2 * max / text.length).toFixed(2) + 'rem' : ''; }
+
+    var lists = [], shown = 0; // [{ title, lines }], the list tile takes turns between them
+    function showList(i) {
+      var a = document.getElementById('l-a'), b = document.getElementById('l-b');
+      var front = a.classList.contains('on') ? a : b, back = front === a ? b : a;
+      shown = i % lists.length;
+      fill(back, lists[shown].lines);
+      front.classList.remove('on'); back.classList.add('on');
+      document.getElementById('l-k').textContent = lists[shown].title;
+    }
+
+    function load() {
+      fetch('/xmas/state').then(function (r) { return r.json(); }).then(function (st) {
+        document.getElementById('t-n').textContent = Number(st.totalTickets || 0).toLocaleString('en-US');
+
+        var days = st.days || [], door = document.getElementById('d-door');
+        var d = days.find(function (x) { return x.day === st.today; });
+        var k = document.getElementById('d-k'), b = document.getElementById('d-b'), s = document.getElementById('d-s');
+        if (!d) {
+          var over = days.length && days.every(function (x) { return x.opened; });
+          door.classList.remove('open'); document.getElementById('d-n').textContent = over ? 24 : 1;
+          k.textContent = over ? 'ALL 24 DOORS' : 'FIRST DOOR'; fit(b, over ? 'ARE OPEN' : 'DECEMBER 1', 14); s.textContent = over ? 'THANKS FOR PLAYING' : 'OPENS LIVE ON STREAM';
+        } else {
+          document.getElementById('d-n').textContent = d.day;
+          door.classList.toggle('open', !!d.opened);
+          if (d.opened) {
+            var names = (d.winners || []).map(function (w) { return w.name; });
+            k.textContent = 'DOOR ' + d.day + ': ' + ((d.count > 1 ? d.count + ' X ' : '') + (d.prize || '')).toUpperCase();
+            fit(b, names.length === 1 ? names[0].toUpperCase() : names.length + ' WINNERS', 14);
+            s.textContent = names.length === 1 ? 'WON TODAY' : 'NIKSI777.COM/CALENDAR';
+          } else { k.textContent = 'TODAY'; fit(b, 'DOOR ' + d.day, 14); s.textContent = 'OPENS LIVE ON STREAM'; }
+        }
+
+        var next = [];
+        var top = (st.entrants || []).filter(function (e) { return e.tickets > 0; }).sort(function (x, y) { return y.tickets - x.tickets; }).slice(0, 3);
+        next.push({ title: 'MOST TICKETS', lines: top.length ? top.map(function (e, i) { return line(i + 1, e.name, e.tickets); }) : [line(0, 'BE THE FIRST')] });
+        var last = days.filter(function (x) { return x.opened && (x.winners || []).length; }).pop();
+        if (last) {
+          var w = last.winners.map(function (x) { return x.name; }), rows = w.slice(0, w.length > 3 ? 2 : 3).map(function (n) { return line(0, n); });
+          if (w.length > 3) rows.push(line(0, '+ ' + (w.length - 2) + ' MORE'));
+          next.push({ title: 'DOOR ' + last.day + ' WINNERS', lines: rows });
+        }
+        var first = !lists.length; lists = next;
+        if (first) { var a = document.getElementById('l-a'); fill(a, lists[0].lines); document.getElementById('l-k').textContent = lists[0].title; if (qs.get('list') === '2' && lists[1]) showList(1); }
+        else if (lists.length === 1 || shown >= lists.length) showList(0);
+        ov.classList.add('ready');
+      }).catch(function () { ov.classList.add('ready'); });
+    }
+    load();
+    setInterval(load, 30000);
+    if (!qs.has('scene')) setInterval(function () { if (lists.length > 1) showList(shown + 1); }, 9000);
+  </script>
+</body>
+</html>
