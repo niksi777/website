@@ -6,8 +6,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet"/>
   <style>
     /* Full stream overlay for the Christmas calendar. Made for a 1920x1080 browser source placed on top of everything.
-       Windows (see-through): game 1483x834 at 16,16 and camera 352x198 at 16,866. ?cam=0 drops the camera window,
-       ?guide paints the windows grey with their sizes. Sized from the width, so 16:9 at any size works. */
+       Window (see-through): game 1483x834 at 16,16. ?commands=reels,signup,... sets the chat commands in the bar,
+       ?cam=1 adds a camera window (352x198 at 16,866), ?guide paints the windows grey with their sizes. Sized from the width, so 16:9 at any size works. */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html { font-size: calc(100vw / 192); }
     html, body { width: 100vw; height: 56.25vw; overflow: hidden; background: transparent; }
@@ -73,6 +73,14 @@
     .line.c { justify-content: center; }
     .line.c span { flex: none; max-width: 100%; text-align: center; }
 
+    /* chat commands, four at a time */
+    .cmds { position: relative; width: 100%; height: 11.2rem; }
+    .cmds > div { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: .9rem; opacity: 0; transform: translateY(.6rem); transition: opacity .6s ease, transform .6s ease; }
+    .cmds > div.on { opacity: 1; transform: none; }
+    .cmd { padding: .75rem 1.6rem .7rem; border-radius: .7rem; background: rgba(40,4,10,.6); border: .1rem solid rgba(255,217,138,.55);
+      font-size: 3rem; font-weight: 800; letter-spacing: .05em; line-height: 1; color: #fff; white-space: nowrap; }
+    .cmd i { font-style: normal; color: #ffd98a; }
+
     .still * { transition: none !important; }
   </style>
 </head>
@@ -91,6 +99,10 @@
     <div class="guide g-cam" style="left:1.6rem; top:86.6rem; width:35.2rem; height:19.8rem">CAMERA 352 x 198</div>
 
     <div class="bar">
+      <div class="tile" style="--i:0">
+        <div class="kicker">TYPE IN CHAT</div>
+        <div class="cmds" id="cmds"></div>
+      </div>
       <div class="tile" style="--i:0">
         <div class="kicker">TICKETS IN THE WHEEL</div>
         <div class="tk"><div class="ticket" id="t-n">0</div></div>
@@ -117,7 +129,7 @@
 
   <script>
     var qs = new URLSearchParams(location.search);
-    var cam = qs.get('cam') !== '0';
+    var cam = qs.get('cam') === '1';
     var ov = document.getElementById('ov');
     if (!cam) ov.classList.add('nocam');
     if (qs.has('guide')) ov.classList.add('show-guide');
@@ -136,6 +148,18 @@
       return '<path d="' + rr(w[0] - 2, w[1] - 2, w[2] + 4, w[3] + 4, 16) + '" stroke="url(#frame)" stroke-width="5"/>' +
         '<path d="' + rr(w[0] + 1, w[1] + 1, w[2] - 2, w[3] - 2, 13) + '" stroke="rgba(255,255,255,.35)" stroke-width="1"/>';
     }).join('');
+
+    // chat commands: pages of four that take turns
+    var names = (qs.get('commands') || 'reels,signup').split(',').map(function (c) { return c.trim().replace(/^!/, '').toLowerCase(); }).filter(Boolean);
+    var box = document.getElementById('cmds'), pages = [];
+    for (var p = 0; p < names.length; p += 4) {
+      var pg = document.createElement('div');
+      names.slice(p, p + 4).forEach(function (c) { var el = document.createElement('div'); el.className = 'cmd'; var i = document.createElement('i'); i.textContent = '!'; el.appendChild(i); el.appendChild(document.createTextNode(c)); pg.appendChild(el); });
+      box.appendChild(pg); pages.push(pg);
+    }
+    var page = Math.min(pages.length, Number(qs.get('page')) || 1) - 1;
+    if (pages[page]) pages[page].classList.add('on');
+    if (pages.length > 1 && !qs.has('scene')) setInterval(function () { pages[page].classList.remove('on'); page = (page + 1) % pages.length; pages[page].classList.add('on'); }, 8000);
 
     // live numbers
     function line(rank, name, value) {
