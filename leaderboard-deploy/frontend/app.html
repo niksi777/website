@@ -3628,9 +3628,10 @@ function fmtDate(iso) {
             <button className={`tab-btn${tab==='cases'?' on':''}`} onClick={()=>setTab('cases')}>Cases</button>
             <button className={`tab-btn${tab==='leaderboard'?' on':''}`} onClick={()=>setTab('leaderboard')}>Leaderboard</button>
             <button className={`tab-btn${tab==='timed'?' on':''}`} onClick={()=>setTab('timed')}>Timed Commands</button>
+            <button className={`tab-btn${tab==='xmas'?' on':''}`} onClick={()=>setTab('xmas')}>Christmas Calendar</button>
           </div>
 
-          {tab==='cases' ? <CasesEditor sessionId={sessionId}/> : tab==='leaderboard' ? <LeaderboardManager sessionId={sessionId}/> : tab==='timed' ? <TimedCommandsManager sessionId={sessionId}/> : <>
+          {tab==='cases' ? <CasesEditor sessionId={sessionId}/> : tab==='leaderboard' ? <LeaderboardManager sessionId={sessionId}/> : tab==='timed' ? <TimedCommandsManager sessionId={sessionId}/> : tab==='xmas' ? <XmasAdmin sessionId={sessionId}/> : <>
 
           {/* Points Manager - top bar */}
           <div style={{background:'var(--s1)',border:'1px solid var(--b2)',borderRadius:12,padding:'16px 20px',marginBottom:24}} className="f1">
@@ -4965,6 +4966,72 @@ function XmasBanner({ link }) {
   return link ? <a href="/calendar" className="xc-banner xc-banner-link">{body}</a> : <div className="xc-banner">{body}</div>;
 }
 
+// Christmas calendar tools for the owner: who holds tickets, and the prize plan.
+// They live on the admin page so the calendar page itself can be shown on stream.
+function XmasAdmin({ sessionId }) {
+  const [st, setSt] = React.useState(null);
+  const [msg, setMsg] = React.useState('');
+  const [plan, setPlan] = React.useState(false); // prize editor open: the only time closed doors are revealed
+  const q = '?session=' + sessionId;
+  const loadState = React.useCallback(() => {
+    fetch('/xmas/state' + q + (plan ? '&plan=1' : '')).then(r => r.json()).then(setSt).catch(() => {});
+  }, [q, plan]);
+  React.useEffect(() => { loadState(); const t = setInterval(loadState, 15000); return () => clearInterval(t); }, [loadState]);
+  async function post(url, body) {
+    setMsg('');
+    try {
+      const r = await fetch(url + q, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, session: sessionId }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Error');
+      loadState();
+    } catch (e) { setMsg(e.message); }
+  }
+  const saveDay = (day, count, amount, prize) => post('/admin/xmas/day', { day, count: Number(count), amount: Number(amount), prize });
+  const saveTickets = (id, tickets) => post('/admin/xmas/entrant', { id, tickets: Number(tickets) });
+
+  if (!st) return <div style={{padding:40,textAlign:'center',color:'var(--mu)'}}>Loading...</div>;
+  return (
+    <div className="f1">
+      {msg && <div className="xc-note xc-err">{msg}</div>}
+      <div className="xc-card">
+        <div className="xc-card-h"><span>TICKETS IN THE WHEEL</span><span>{st.totalTickets} TOTAL</span></div>
+        {st.entrants.length === 0 ? <div className="xc-empty">No tickets yet.</div> : st.entrants.map((e, i) => (
+          <div key={e.id || e.name + i} className="xc-row">
+            <span className="xc-rname">{e.name}{e.reels ? <em> · {e.reels}</em> : null}</span>
+            <span className="xc-rpct">{st.totalTickets ? (e.tickets / st.totalTickets * 100).toFixed(1) : '0.0'}%</span>
+            <input className="xc-inp xc-inp-s" type="number" min="0" defaultValue={e.tickets} key={e.tickets} onBlur={ev => { if (Number(ev.target.value) !== e.tickets) saveTickets(e.id, ev.target.value); }}/>
+          </div>
+        ))}
+      </div>
+
+      {!plan && (
+        <div className="xc-card" style={{textAlign:'center'}}>
+          <div className="xc-card-h" style={{justifyContent:'center'}}><span>THE PRIZES BEHIND THE DOORS ARE HIDDEN FROM YOU TOO</span></div>
+          <button className="xc-mini" style={{margin:'12px 0'}} onClick={() => setPlan(true)}>EDIT PRIZES (REVEALS EVERY DOOR)</button>
+        </div>
+      )}
+      {plan && st.planned != null && (
+        <div className="xc-card">
+          <div style={{textAlign:'center', margin:'12px 0 10px'}}><button className="xc-mini" onClick={() => setPlan(false)}>HIDE THE PRIZES AGAIN</button></div>
+          <div className="xc-card-h"><span>PRIZES: WINNERS x DOLLARS EACH, PRIZE TEXT (ONLY YOU SEE THIS)</span>
+            <span style={{color: st.planned === st.totalPool ? '#22c55e' : '#f5a623'}}>${st.planned.toLocaleString('en-US')} OF ${st.totalPool.toLocaleString('en-US')} PLANNED</span></div>
+          {st.days.map(d => (
+            <div key={d.day + ':' + d.count + ':' + d.amount + ':' + d.prize} className="xc-row">
+              <span className="xc-rday">DEC {d.day}</span>
+              <input className="xc-inp xc-inp-xs" type="number" min="1" max="10" defaultValue={d.count} disabled={d.opened} id={'xn' + d.day} title="Number of winners"/>
+              <span className="xc-x">x $</span>
+              <input className="xc-inp xc-inp-s" type="number" min="0" defaultValue={d.amount} disabled={d.opened} id={'xa' + d.day} title="Dollars per winner"/>
+              <input className="xc-inp" type="text" maxLength="80" defaultValue={d.prize} disabled={d.opened} id={'xp' + d.day}/>
+              {d.opened ? <span className="xc-rt">OPEN</span>
+                : <button className="xc-mini" onClick={() => saveDay(d.day, document.getElementById('xn' + d.day).value, document.getElementById('xa' + d.day).value, document.getElementById('xp' + d.day).value)}>SAVE</button>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CalendarPage() {
   const { user, sessionId } = useUser();
   const isAdmin = !!(user && user.isAdmin && sessionId);
@@ -4986,12 +5053,11 @@ function CalendarPage() {
       setProofs(x => ({ ...x, [day]: { p, res } }));
     } catch (e) { setProofs(x => ({ ...x, [day]: { error: e.message } })); }
   }
-  const [plan, setPlan] = React.useState(false); // prize editor open: the only time closed doors are revealed
   const q = isAdmin ? '?session=' + sessionId : '';
 
   const loadState = React.useCallback(() => {
-    fetch('/xmas/state' + q + (isAdmin && plan ? '&plan=1' : '')).then(r => r.json()).then(setSt).catch(() => {});
-  }, [q, plan, isAdmin]);
+    fetch('/xmas/state' + q).then(r => r.json()).then(setSt).catch(() => {});
+  }, [q]);
   React.useEffect(() => { loadState(); const t = setInterval(loadState, 15000); return () => clearInterval(t); }, [loadState]);
 
   async function post(url, body) {
@@ -5017,17 +5083,6 @@ function CalendarPage() {
     catch (e) { setMsg(e.message); }
     setBusy(false);
   }
-  async function saveDay(day, count, amount, prize) {
-    setMsg('');
-    try { await post('/admin/xmas/day', { day, count: Number(count), amount: Number(amount), prize }); loadState(); }
-    catch (e) { setMsg(e.message); }
-  }
-  async function saveTickets(id, tickets) {
-    setMsg('');
-    try { await post('/admin/xmas/entrant', { id, tickets: Number(tickets) }); loadState(); }
-    catch (e) { setMsg(e.message); }
-  }
-
   if (!st) return <div className="wrap"><div className="xc-head"><div className="xc-collab"><img src="/assets/niksi.png" alt=""/><span>NIKSI</span><i>X</i><img className="xc-reels" src="/assets/reels.png" alt="REELS"/></div><h1 className="xc-title">CHRISTMAS <span>CALENDAR</span></h1></div></div>;
   const today = st.today;
   const label = (d) => (d.count > 1 ? d.count + ' x ' : '') + d.prize;
@@ -5120,41 +5175,8 @@ function CalendarPage() {
 
       <div className="xc-card">
         <div className="xc-card-h"><span>TICKETS IN THE WHEEL</span><span>{st.totalTickets} TOTAL</span></div>
-        {!isAdmin ? <div className="xc-empty">{st.totalTickets > 0 ? 'Who has tickets is private. Press My tickets in the Discord to see your own.' : 'No tickets yet. Be the first.'}</div> : st.entrants.length === 0 ? <div className="xc-empty">No tickets yet.</div> : st.entrants.map((e, i) => (
-          <div key={e.id || e.name + i} className="xc-row">
-            <span className="xc-rname">{e.name}{isAdmin && e.reels ? <em> · {e.reels}</em> : null}</span>
-            <span className="xc-rpct">{(e.tickets / st.totalTickets * 100).toFixed(1)}%</span>
-            {isAdmin
-              ? <input className="xc-inp xc-inp-s" type="number" min="0" defaultValue={e.tickets} key={e.tickets} onBlur={ev => { if (Number(ev.target.value) !== e.tickets) saveTickets(e.id, ev.target.value); }}/>
-              : <span className="xc-rt">{e.tickets}</span>}
-          </div>
-        ))}
+        <div className="xc-empty">{st.totalTickets > 0 ? 'Who has tickets is private. Press My tickets in the Discord to see your own.' : 'No tickets yet. Be the first.'}</div>
       </div>
-
-      {isAdmin && !plan && (
-        <div className="xc-card" style={{textAlign:'center'}}>
-          <div className="xc-card-h" style={{justifyContent:'center'}}><span>THE PRIZES BEHIND THE DOORS ARE HIDDEN FROM YOU TOO</span></div>
-          <button className="xc-mini" onClick={() => setPlan(true)}>EDIT PRIZES (REVEALS EVERY DOOR)</button>
-        </div>
-      )}
-      {isAdmin && plan && st.planned != null && (
-        <div className="xc-card">
-          <div style={{textAlign:'center', marginBottom: 10}}><button className="xc-mini" onClick={() => setPlan(false)}>HIDE THE PRIZES AGAIN</button></div>
-          <div className="xc-card-h"><span>PRIZES: WINNERS x DOLLARS EACH, PRIZE TEXT (ONLY YOU SEE THIS)</span>
-            <span style={{color: st.planned === st.totalPool ? '#22c55e' : '#f5a623'}}>${st.planned.toLocaleString('en-US')} OF ${st.totalPool.toLocaleString('en-US')} PLANNED</span></div>
-          {st.days.map(d => (
-            <div key={d.day + ':' + d.count + ':' + d.amount + ':' + d.prize} className="xc-row">
-              <span className="xc-rday">DEC {d.day}</span>
-              <input className="xc-inp xc-inp-xs" type="number" min="1" max="10" defaultValue={d.count} disabled={d.opened} id={'xn' + d.day} title="Number of winners"/>
-              <span className="xc-x">x $</span>
-              <input className="xc-inp xc-inp-s" type="number" min="0" defaultValue={d.amount} disabled={d.opened} id={'xa' + d.day} title="Dollars per winner"/>
-              <input className="xc-inp" type="text" maxLength="80" defaultValue={d.prize} disabled={d.opened} id={'xp' + d.day}/>
-              {d.opened ? <span className="xc-rt">OPEN</span>
-                : <button className="xc-mini" onClick={() => saveDay(d.day, document.getElementById('xn' + d.day).value, document.getElementById('xa' + d.day).value, document.getElementById('xp' + d.day).value)}>SAVE</button>}
-            </div>
-          ))}
-        </div>
-      )}
 
       {spin && <XmasWheel wheel={spin.wheel} winners={spin.winners} prize={spin.prize} day={spin.day} testDay={spin.testDay} onClose={() => { setSpin(null); loadState(); }}/>}
     </div>
