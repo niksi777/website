@@ -51,7 +51,7 @@ function todayDay() {
 
 function entrantList() {
   return Object.entries(data.entrants)
-    .map(([id, e]) => ({ id, name: e.name, reels: e.reels || '', tickets: e.tickets || 0, deposit: e.deposit || 0 }))
+    .map(([id, e]) => ({ id, name: e.name, reels: e.reels || '', tickets: e.tickets || 0, deposit: e.deposit || 0, used: e.used || 0 }))
     .filter(e => e.tickets > 0)
     .sort((a, b) => b.tickets - a.tickets || a.name.localeCompare(b.name));
 }
@@ -73,7 +73,7 @@ function ticketList(list) {
   return out;
 }
 // one round: shuffle the tickets onto the wheel (Fisher-Yates), then pick 'count' winning places.
-// Each pick is over the whole wheel, so the same ticket can win again and more tickets always help.
+// A place that has won is taken out before the next pick, so one door never picks the same ticket twice.
 function playRound(list, count, serverSeed, clientSeed, nonce) {
   const tickets = ticketList(list);
   const order = tickets.map((_, i) => i);
@@ -82,7 +82,8 @@ function playRound(list, count, serverSeed, clientSeed, nonce) {
     const t = order[i]; order[i] = order[j]; order[j] = t;
   }
   const draws = [];
-  for (let k = 0; k < count && order.length; k++) draws.push(Math.floor(roll(serverSeed, clientSeed, nonce + ':draw:' + k) * order.length));
+  const left = order.map((_, i) => i); // the places that have not won in this round
+  for (let k = 0; k < count && left.length; k++) draws.push(left.splice(Math.floor(roll(serverSeed, clientSeed, nonce + ':draw:' + k) * left.length), 1)[0]);
   const byId = {}; list.forEach(e => { byId[e.id] = e; });
   return {
     round: { nonce, tickets: tickets.map(t => ({ name: t.name, no: t.no })), order, draws },
@@ -92,6 +93,17 @@ function playRound(list, count, serverSeed, clientSeed, nonce) {
 }
 const cleanSeed = (v) => String(v == null ? '' : v).replace(/[^\x20-\x7e]/g, '').trim().slice(0, 64);
 const slim = (e) => ({ id: e.id, name: e.name, tickets: e.tickets, pos: e.pos, no: e.no });
+
+// A ticket that wins is used up: it leaves the wheel for the rest of the calendar.
+function useTickets(winners, day) {
+  winners.forEach(w => {
+    const e = data.entrants[w.id];
+    if (!e) return;
+    e.tickets = Math.max(0, (e.tickets || 0) - 1);
+    e.used = (e.used || 0) + 1;
+    data.log.push({ at: Date.now(), type: 'used', day, discordId: w.id, name: e.name, left: e.tickets });
+  });
+}
 
 async function notifyBot(route, body) {
   try {
@@ -236,6 +248,7 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
       d.proof.rounds.push(rr.round);
       d.winners[index] = { id: w.id, name: w.name, reels: w.reels, tickets: w.tickets };
       data.log.push({ at: Date.now(), type: 'reroll', day, from: old.name, winner: w.name, discordId: w.id, prize: d.prize });
+      useTickets([w], day); // the replaced winner's ticket stays used
       save();
       setTimeout(() => notifyBot('/winner', { day, prize: d.prize, winners: [slim(w)], reroll: true }), (SPIN_SECONDS + 2) * 1000);
       return res.json({ ok: true, day, prize: d.prize, count: 1, winners: [slim(w)], wheel: rr.wheel });
@@ -251,6 +264,7 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
     d.openedAt = Date.now();
     d.winners = winners.map(w => ({ id: w.id, name: w.name, reels: w.reels, tickets: w.tickets }));
     data.log.push({ at: Date.now(), type: 'open', day, winners: winners.map(w => w.name), prize: d.prize });
+    useTickets(winners, day);
     save();
     // the announcement waits for the wheel on the page to finish every spin
     setTimeout(() => notifyBot('/winner', { day, prize: d.prize, winners: winners.map(slim) }), (winners.length * (SPIN_SECONDS + 2) + 2) * 1000);

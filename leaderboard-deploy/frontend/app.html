@@ -4868,11 +4868,12 @@ async function xmasVerify(p) {
       const t = order[i]; order[i] = order[j]; order[j] = t;
     }
     const draws = [];
-    for (let k = 0; k < r.draws.length; k++) draws.push(Math.floor(await roll(r.nonce + ':draw:' + k) * order.length));
+    const left = order.map((_, i) => i); // a place that has won is taken out before the next pick
+    for (let k = 0; k < r.draws.length && left.length; k++) draws.push(left.splice(Math.floor(await roll(r.nonce + ':draw:' + k) * left.length), 1)[0]);
     rounds.push({
       note: r.note || '', places: order.length,
       orderOk: order.length === r.order.length && order.every((v, i) => v === r.order[i]),
-      drawsOk: draws.every((v, i) => v === r.draws[i]),
+      drawsOk: draws.length === r.draws.length && draws.every((v, i) => v === r.draws[i]),
       winners: draws.map(pos => ({ pos, name: r.tickets[order[pos]].name, no: r.tickets[order[pos]].no })),
     });
   }
@@ -5039,7 +5040,7 @@ function CalendarPage() {
       <div className="xc-steps">
         <div className="xc-step"><b>1</b><div><strong>Deposit on Reels</strong><span>Sign up through <a href="https://amb.reels.io/niksi" target="_blank" rel="noreferrer">my link</a> and deposit. Every deposit from November 28 counts.</span></div></div>
         <div className="xc-step"><b>2</b><div><strong>Send your proof</strong><span>Press <em>Submit proof of deposit</em> in <em>#submit-deposit</em> in my <a href="https://discord.com/invite/Gnyv25SHg7" target="_blank" rel="noreferrer">Discord</a> and send a screenshot of the deposit.</span></div></div>
-        <div className="xc-step"><b>3</b><div><strong>$50 = 1 ticket</strong><span>Tickets stay in for every door until December 24. Deposit again for more.</span></div></div>
+        <div className="xc-step"><b>3</b><div><strong>$50 = 1 ticket</strong><span>A ticket stays in the wheel until it wins. A winning ticket is used up, so deposit again for more.</span></div></div>
       </div>
 
       {today === 0 && <div className="xc-note">The first door opens December 1.</div>}
@@ -5090,7 +5091,7 @@ function CalendarPage() {
 
       <div className="xc-card" style={{textAlign:'center'}}>
         <div className="xc-card-h" style={{justifyContent:'center'}}><span>PROVABLY FAIR</span></div>
-        <p style={{color:'var(--mu)',fontSize:13,lineHeight:1.5,maxWidth:640,margin:'0 auto 10px'}}>Every ticket has its own place on the wheel. For each door the places are shuffled and the winning places are picked from two seeds: a secret server seed, and a client seed chosen on stream when the door opens. The hash of each server seed is shown here before the door opens and the seed itself after, so anyone can check that nothing was changed.</p>
+        <p style={{color:'var(--mu)',fontSize:13,lineHeight:1.5,maxWidth:640,margin:'0 auto 10px'}}>Every ticket has its own place on the wheel. For each door the places are shuffled and the winning places are picked from two seeds: a secret server seed, and a client seed chosen on stream when the door opens. The hash of each server seed is shown here before the door opens and the seed itself after, so anyone can check that nothing was changed. A ticket that wins is taken out of the wheel.</p>
         <button className="xc-mini" onClick={() => setFair(!fair)}>{fair ? 'HIDE THE SEEDS' : 'SHOW THE SEEDS'}</button>
         {fair && st.days.map(d => {
           const pr = proofs[d.day];
