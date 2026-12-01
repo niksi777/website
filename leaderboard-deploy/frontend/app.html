@@ -217,11 +217,13 @@
     .lbp-card.r1 .lbp-av{width:clamp(54px,11vw,96px);height:clamp(54px,11vw,96px)}
     .lbp-av .lb-av,.lbp-av .lb-av-ph{display:flex!important;width:100%!important;height:100%!important;border:2px solid rgb(var(--m));font-size:clamp(1rem,3vw,1.7rem)}
     .lbp-av img.lb-av{display:block!important}
-    .lbp-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:clamp(.78rem,1.6vw,1.02rem);color:#fff}
-    .lbp-wag{font-size:clamp(.66rem,1.3vw,.82rem);color:var(--mu);font-variant-numeric:tabular-nums}
-    .lbp-wag b{font-weight:600;color:var(--tx)}
-    .lbp-lbl{margin-top:8px;font-size:clamp(.5rem,1vw,.62rem);font-weight:700;letter-spacing:.2em;color:rgba(var(--m),.85)}
-    .lbp-prize{font-family:'Barlow Condensed',sans-serif;font-weight:800;line-height:1;font-size:clamp(1.25rem,4.2vw,2.3rem);color:rgb(var(--m));font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;gap:3px}
+    .lbp-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:clamp(.82rem,1.8vw,1.12rem);color:#fff;margin-bottom:8px}
+    .lbp-stat{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px;border-top:1px solid rgba(var(--m),.28)}
+    .lbp-stat-prize{margin-top:2px;padding:11px 4px 12px;border:1px solid rgba(var(--m),.4);border-radius:10px;background:rgba(0,0,0,.25)}
+    .lbp-lbl{font-size:clamp(.5rem,1vw,.66rem);font-weight:700;letter-spacing:.2em;color:rgba(255,255,255,.55)}
+    .lbp-wag,.lbp-prize{font-family:'Barlow Condensed',sans-serif;line-height:1;color:#fff;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;gap:2px}
+    .lbp-wag{font-weight:700;font-size:clamp(.95rem,2.5vw,1.5rem)}
+    .lbp-prize{font-weight:800;font-size:clamp(1.25rem,4.2vw,2.3rem)}
     .lbp-card.r1 .lbp-prize{font-size:clamp(1.5rem,5.4vw,3.1rem)}
     @media(max-width:520px){.lbp{gap:8px;padding:30px 8px 16px}.lbp-card{padding:22px 6px 14px}.lbp-card.r1{padding:28px 6px 20px}}
     .lb-tblhead{display:grid;grid-template-columns:70px 1fr 130px 100px;padding:8px 20px;font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);border-bottom:1px solid var(--b2)}
@@ -1196,7 +1198,7 @@ nav::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:34px;p
 .drawer{background:#5e0914!important;border-bottom:1px solid rgba(255,255,255,.18);padding-top:10px;position:sticky;top:68px;z-index:49}
 .drawer a{color:rgba(255,255,255,.75);border-bottom-color:rgba(255,255,255,.12);font-size:13px;text-align:center}
 #root{position:relative;z-index:1}
-.lb-prz,.lb-urow.top3 .lb-prz,.lb-wag,.lbp-prize,.lbp-wag b{color:#fff} /* leaderboard numbers are always white, never the colour of the place */
+.lb-prz,.lb-urow.top3 .lb-prz,.lb-wag,.lbp-prize,.lbp-wag{color:#fff} /* leaderboard numbers are always white, never the colour of the place */
 .lb-tab.active{border-bottom-color:#fff}
 .lb-tsep{color:#fff}
 
@@ -1878,9 +1880,8 @@ function LbPodium({ rows, prizeField, wagerField, currency }) {
             <span className={'lb-rbadge lbp-badge ' + (LB_BADGE_CLS[rank - 1] || '')}>{rank}</span>
             <div className="lbp-av"><NewAvatar src={e.avatar} name={name}/></div>
             <div className="lbp-name">{name}</div>
-            <div className="lbp-wag">Wagered <b>{sign}{fmt(e[wagerField], !coin)}</b></div>
-            <div className="lbp-lbl">PRIZE</div>
-            <div className="lbp-prize">{sign}{fmt(prize, !coin && !Number.isInteger(prize))}</div>
+            <div className="lbp-stat"><div className="lbp-lbl">WAGERED</div><div className="lbp-wag">{sign}{fmt(e[wagerField], !coin)}</div></div>
+            <div className="lbp-stat lbp-stat-prize"><div className="lbp-lbl">PRIZE</div><div className="lbp-prize">{sign}{fmt(prize, !coin && !Number.isInteger(prize))}</div></div>
           </div>
         );
       })}
