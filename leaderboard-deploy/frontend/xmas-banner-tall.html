@@ -109,14 +109,6 @@
     @keyframes press { 0%, 100% { transform: none; } 45% { transform: scale(.92); } }
     @keyframes ring { from { opacity: .8; transform: none; } to { opacity: 0; transform: scale(1.18, 1.5); } }
 
-    /* the Reels wager race: the live top three */
-    .lb { width: 100%; display: flex; flex-direction: column; gap: .7rem; margin: .5rem 0; }
-    .lb div { display: flex; align-items: baseline; gap: 1rem; padding: .8rem 1.3rem .7rem; border-radius: .7rem; background: rgba(40,4,10,.5); border: .1rem solid rgba(255,217,138,.4);
-      font-size: 2.7rem; font-weight: 800; letter-spacing: .04em; line-height: 1; }
-    .lb i { font-style: normal; width: 1.7rem; color: #ffd98a; text-align: left; }
-    .lb span { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .lb b { white-space: nowrap; }
-
     /* bottom: the 24 doors, live. A door turns over to its prize when it has been opened */
     .grid { position: absolute; left: 2.6rem; right: 2.6rem; top: 57.5rem; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; }
     .c { height: 4.9rem; perspective: 20rem; opacity: 0; transform: translateY(.7rem); transition: opacity .5s ease, transform .5s ease; }
@@ -185,19 +177,6 @@
       <div class="kicker a" id="ld-k" style="--d:.2s">TODAY</div>
       <div class="big a" id="ld-b" style="--d:.35s">DOOR 1</div>
       <div class="kicker gold a" id="ld-s" style="--d:.5s">OPENS LIVE ON STREAM</div>
-    </div>
-
-    <!-- the $1,000 bi-weekly Reels leaderboard -->
-    <div class="scene">
-      <div class="kicker a l">REELS LEADERBOARD</div>
-      <div class="huge a pop" style="--d:.2s">$1,000</div>
-      <div class="big a r" style="--d:.45s">BI-WEEKLY</div>
-      <div class="kicker gold a" style="--d:.7s">WAGER ON REELS TO CLIMB</div>
-    </div>
-    <div class="scene" id="live-lb" data-skip="1">
-      <div class="kicker a">$1,000 LEADERBOARD</div>
-      <div class="lb a" id="lb-rows" style="--d:.2s"></div>
-      <div class="kicker gold a" style="--d:.5s">NIKSI777.COM/LEADERBOARDS</div>
     </div>
 
     <div class="grid" id="grid"></div>
@@ -296,21 +275,8 @@
         }
       }).catch(function () {});
     }
-    // live top three of the Reels wager race; the scene is skipped while nobody has wagered
-    function loadLb() {
-      fetch('/reels-leaderboard').then(function (r) { return r.json(); }).then(function (lb) {
-        var top = (lb.leaderboard || []).filter(function (x) { return x.wager > 0; }).slice(0, 3), box = document.getElementById('lb-rows');
-        box.textContent = '';
-        top.forEach(function (x) {
-          var d = document.createElement('div'), i = document.createElement('i'), s = document.createElement('span'), b = document.createElement('b');
-          i.textContent = x.position; s.textContent = x.username; b.textContent = '$' + Math.round(x.wager).toLocaleString('en-US');
-          d.appendChild(i); d.appendChild(s); d.appendChild(b); box.appendChild(d);
-        });
-        document.getElementById('live-lb').dataset.skip = top.length ? '0' : '1';
-      }).catch(function () {});
-    }
-    load(); loadLb();
-    setInterval(function () { load(); loadLb(); }, 30000);
+    load();
+    setInterval(load, 30000);
 
     // soft falling snow: the one effect that loops
     (function () {
