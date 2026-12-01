@@ -21,7 +21,7 @@ const maskId = (id) => String(id).slice(0, 4) + '****';
 // Names the owner has given to players he knows, { id: name }. The API has no names, so everyone else shows as a masked id.
 // Read on every request, so a change to the file shows at once.
 const NAMES_PATH = process.env.REELS_NAMES_PATH || path.join(__dirname, '../../reels-names.json');
-const nameOf = (id) => { try { const n = JSON.parse(fs.readFileSync(NAMES_PATH, 'utf8'))[id]; if (n) return String(n); } catch (e) {} return maskId(id); };
+const nameOf = (id) => { try { const n = JSON.parse(fs.readFileSync(NAMES_PATH, 'utf8'))[id]; if (n) return maskId(n); } catch (e) {} return maskId(id); }; // names are masked like the ids: first four characters
 
 module.exports = function mountReels(app) {
   // { start, end, baseline: { updatedAt, players: { id: wager } }, current: { updatedAt, players: [{ id, wager }] }, final: bool }
