@@ -1231,7 +1231,15 @@ nav::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:34px;p
 .xc-err{background:rgba(224,53,53,.18);border-color:rgba(224,53,53,.5)}
 .xc-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:28px}
 .xc-door{position:relative;aspect-ratio:1/1;border-radius:12px;background:linear-gradient(160deg,#a30f22,#6d0916);border:2px dashed rgba(255,255,255,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;min-width:0;overflow:hidden}
+.xc-door{cursor:pointer;transition:transform .15s ease}.xc-door:hover{transform:translateY(-2px)}
 .xc-door.locked{opacity:.55}
+@keyframes xcfade{from{opacity:0}to{opacity:1}}
+.xc-peek{animation:xcfade .2s ease;cursor:pointer}
+.xc-peek-box{cursor:default;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;width:100%;max-width:440px;background:#2a0c14;border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:30px 24px 24px}
+.xc-peek-title{font-family:'Barlow Condensed',sans-serif;font-size:clamp(26px,6vw,36px);font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;line-height:1.05}
+.xc-peek-text{font-size:14px;line-height:1.5;color:var(--mu);max-width:340px}
+.xc-peek-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
+.xc-peek-btns a.xc-btn{text-decoration:none;display:inline-block}
 .xc-door.today{border:2px solid #fff;box-shadow:0 0 0 3px rgba(255,255,255,.18),0 8px 28px rgba(200,16,46,.55)}
 .xc-door.open{background:#fff8f0;border:2px solid #fff}
 .xc-num{position:absolute;top:6px;left:10px;font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:#fff;line-height:1}
@@ -5041,6 +5049,7 @@ function CalendarPage() {
   const [seed, setSeed] = React.useState(''); // client seed for the next opening, for example a word from chat
   const [fair, setFair] = React.useState(false);
   const [proofs, setProofs] = React.useState({});
+  const [peek, setPeek] = React.useState(null); // the door a visitor clicked on
   const clientSeed = () => seed.trim() || Array.from(crypto.getRandomValues(new Uint8Array(8))).map(x => x.toString(16).padStart(2, '0')).join('');
   async function verifyDoor(day) {
     setProofs(p => ({ ...p, [day]: { busy: true } }));
@@ -5109,7 +5118,7 @@ function CalendarPage() {
           const canOpen = isAdmin && !d.opened && d.day <= today;
           const cls = 'xc-door' + (d.opened ? ' open' : '') + (isToday ? ' today' : '') + (!d.opened && d.day > today ? ' locked' : '');
           return (
-            <div key={d.day} className={cls}>
+            <div key={d.day} className={cls} role="button" tabIndex="0" onClick={() => setPeek(d.day)} onKeyDown={ev => { if (ev.key === 'Enter') setPeek(d.day); }}>
               <div className="xc-num">{d.day}</div>
               {d.opened ? (
                 <div className="xc-in">
@@ -5119,7 +5128,7 @@ function CalendarPage() {
                 </div>
               ) : (
                 <div className="xc-in">
-                  {canOpen ? <button className="xc-btn" disabled={busy} onClick={() => openDoor(d.day)}>OPEN</button>
+                  {canOpen ? <button className="xc-btn" disabled={busy} onClick={ev => { ev.stopPropagation(); openDoor(d.day); }}>OPEN</button>
                     : <div className="xc-dstate">{isToday ? 'OPENS TODAY' : d.day < today ? 'NOT OPENED' : 'DEC ' + d.day}</div>}
                 </div>
               )}
@@ -5176,6 +5185,32 @@ function CalendarPage() {
         <div className="xc-card-h"><span>TICKETS IN THE WHEEL</span><span>{st.totalTickets} TOTAL</span></div>
         <div className="xc-empty">{st.totalTickets > 0 ? 'Who has tickets is private. Press My tickets in the Discord to see your own.' : 'No tickets yet. Be the first.'}</div>
       </div>
+
+      {peek && !spin && (() => {
+        const d = st.days.find(x => x.day === peek);
+        if (!d) return null;
+        return (
+          <div className="xw-overlay xc-peek" onClick={() => setPeek(null)}>
+            <div className="xc-peek-box" onClick={ev => ev.stopPropagation()}>
+              <div className="xw-kicker">DOOR {d.day} · DECEMBER {d.day}</div>
+              {d.opened ? (<>
+                <div className="xw-prize">{label(d)}</div>
+                <div className="xw-kicker">{d.winners.length > 1 ? 'WINNERS' : 'WINNER'}</div>
+                <div className="xw-list">{d.winners.map((w, i) => <span key={i} className="on">{w.name}</span>)}</div>
+              </>) : (<>
+                <div className="xc-peek-title">This door is still closed</div>
+                <div className="xc-peek-text">{d.day > today
+                  ? 'It opens live on stream on December ' + d.day + '. Watch the stream to see what is behind it and who wins.'
+                  : 'Doors are opened live on stream. Watch the stream to see what is behind it and who wins.'}</div>
+              </>)}
+              <div className="xc-peek-btns">
+                {!d.opened && <a className="xc-btn" href="https://kick.com/niksi777" target="_blank" rel="noreferrer">WATCH THE STREAM</a>}
+                <button className="xc-mini" style={{borderColor:'rgba(255,255,255,.3)',color:'#fff'}} onClick={() => setPeek(null)}>CLOSE</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {spin && <XmasWheel wheel={spin.wheel} winners={spin.winners} prize={spin.prize} day={spin.day} testDay={spin.testDay} onClose={() => { setSpin(null); loadState(); }}/>}
     </div>
