@@ -1473,7 +1473,7 @@ function HeroCarousel() {
     const SLIDES = [
       {rgb:'214,124,224', color:'#e07ee6', base:[11,6,18], tag:'New Partner', title:'REELS', line:'NOW PARTNERED WITH NIKSI', desc:'Sign up through my link',
         cta:'SIGN UP', href:'https://amb.reels.io/niksi', ext:true, logo:'/assets/reels-icon.png'},
-      {rgb:'34,197,94', color:'#22c55e', base:[6,14,8], tag:'Leaderboard', title:'$1,000 RACE', line:'BI-WEEKLY ON GAMBA', desc:'Start wagering and climb the ladder',
+      {rgb:'34,197,94', color:'#22c55e', base:[6,14,8], tag:'Leaderboard', title:'$500 RACE', line:'WEEKLY ON GAMBA', desc:'Start wagering and climb the ladder',
         cta:'VIEW LEADERBOARD', href:'/leaderboards', logo:'/assets/gamba2.png'},
       {rgb:'83,252,24', color:'#53fc18', base:[6,14,3], tag:'Live', title:'WATCH LIVE', line:'ON KICK.COM', desc:'Bonus hunts and live casino on Kick',
         cta:'WATCH NOW', href:'https://kick.com/niksi777', ext:true, kick:true, btnText:'#06210a'},
@@ -1638,7 +1638,7 @@ function HeroCarousel() {
       },
       {
         logo:'/assets/gamba2.png', color:'#22c55e',
-        prize:'$1,000', lbType:'BI-WEEKLY',
+        prize:'$500', lbType:'WEEKLY',
         perks:['65% COMMISSION SHARE'],
         bigImg:'/assets/gamba2.png',
         signupHref:'https://gamba.com?c=niksi', signupExt:true,
@@ -1912,7 +1912,7 @@ function GambaLeaderboard() {
   const podiumOrder = top3.length >= 3 ? [top3[1], top3[0], top3[2]] : top3;
 
   return (
-    <LbCardContent endDate={gambaMeta && gambaMeta.endDate} signupUrl="https://gamba.com?c=niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#22c55e'}}>$</span>{Math.round(gambaMeta?.prizePool||1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE" histBtn={
+    <LbCardContent endDate={gambaMeta && gambaMeta.endDate} signupUrl="https://gamba.com?c=niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#22c55e'}}>$</span>{Math.round(gambaMeta?.prizePool||500).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="WEEKLY WAGER RACE" histBtn={
       <a href="https://gamba.com/promotions/exclusive-leaderboards/30924" target="_blank" rel="noreferrer" className="lb-meta-btn lb-meta-btn-sec">VIEW ON GAMBA</a>
     }>
       <NewLbRows rows={players} prizeField="reward" wagerField="wager" currency={{type:'usd'}}/>
@@ -5252,11 +5252,11 @@ function RewardsPage() {
   const platforms = [
     {
       logo: '/assets/gamba2.png', color: '#22c55e',
-      prize: '$1,000', raceType: 'BI-WEEKLY WAGER RACE',
+      prize: '$500', raceType: 'WEEKLY WAGER RACE',
       signupHref: 'https://gamba.com?c=niksi',
       perks: [
         '65% commission share',
-        '$1,000 bi-weekly leaderboard race',
+        '$500 weekly leaderboard race',
       ],
     },
     {
