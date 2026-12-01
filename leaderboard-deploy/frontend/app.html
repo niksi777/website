@@ -1294,7 +1294,7 @@ nav::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:34px;p
 .xc-banner .xc-pool{margin:0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 @media(max-width:860px){.xc-banner.xc-banner-link{padding:24px 16px 70px}.xc-banner{grid-template-columns:1fr;justify-items:center;gap:22px;padding:28px 18px 72px;margin-top:20px}.xc-banner::after{height:56px;background-size:auto 56px}}
   
-.xc-banner-link{text-decoration:none;color:inherit;margin:6px 0 0;transition:transform .15s ease,box-shadow .15s ease}
+.xc-banner-link{text-decoration:none;color:inherit;margin:30px 0 0;transition:transform .15s ease,box-shadow .15s ease}
 .xc-banner.xc-banner-link{padding:26px 36px 88px;gap:24px}.xc-banner-link .xc-title{font-size:clamp(28px,4.4vw,48px)}.xc-banner-link .xc-lead{display:none}.xc-banner-link .xc-pool b{font-size:clamp(48px,8vw,76px)}
 .xc-banner-link:hover{transform:translateY(-2px);box-shadow:0 18px 50px rgba(0,0,0,.55)}
 .xc-cta{display:inline-block;margin-top:16px;padding:9px 22px;border-radius:8px;background:#fff;color:#a30f22;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:800;letter-spacing:.14em}
@@ -1703,7 +1703,6 @@ function HeroCarousel() {
   function HomePage(){
     return (<>
       <div className="page">
-        <HeroCarousel/>
         <XmasBanner link/>
         <PartneredPlatforms/>
       </div>
