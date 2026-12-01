@@ -1935,7 +1935,7 @@ function ReelsLeaderboard() {
   const displayRows = prizes.map((amt, i) => rows.find(r => r.position === i + 1)
     || { position: i + 1, username: 'No active player yet', avatar: null, wager: 0, prize: amt, placeholder: true });
   return (
-    <LbCardContent endDate={meta && meta.end} signupUrl="https://amb.reels.io/niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#22c55e'}}>$</span>{Math.round((meta && meta.totalPool) || 1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE">
+    <LbCardContent endDate={meta && meta.end} signupUrl="https://amb.reels.io/niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#d67ce0'}}>$</span>{Math.round((meta && meta.totalPool) || 1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE">
       <NewLbRows rows={displayRows} prizeField="prize" wagerField="wager" currency={{type:'usd'}}/>
     </LbCardContent>
   );
