@@ -1196,7 +1196,7 @@ nav::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:34px;p
 .drawer{background:#5e0914!important;border-bottom:1px solid rgba(255,255,255,.18);padding-top:10px;position:sticky;top:68px;z-index:49}
 .drawer a{color:rgba(255,255,255,.75);border-bottom-color:rgba(255,255,255,.12);font-size:13px;text-align:center}
 #root{position:relative;z-index:1}
-.lb-prz{color:#fff}
+.lb-prz,.lb-urow.top3 .lb-prz,.lb-wag,.lbp-prize,.lbp-wag b{color:#fff} /* leaderboard numbers are always white, never the colour of the place */
 .lb-tab.active{border-bottom-color:#fff}
 .lb-tsep{color:#fff}
 
@@ -1988,8 +1988,8 @@ function ReelsLeaderboard() {
   const displayRows = prizes.map((amt, i) => ({ ...(rows.find(r => r.position === i + 1)
     || { position: i + 1, username: 'No active player yet', wager: 0, prize: amt, placeholder: true }), avatar: medalLogo[i] || null }));
   return (
-    <LbCardContent endDate={meta && meta.end} signupUrl="https://amb.reels.io/niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#d67ce0'}}>$</span>{Math.round((meta && meta.totalPool) || 1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE" podium={<LbPodium rows={displayRows.slice(0, 3)} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#d67ce0'}}/>}>
-      <NewLbRows rows={displayRows.slice(3)} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#d67ce0'}}/>
+    <LbCardContent endDate={meta && meta.end} signupUrl="https://amb.reels.io/niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#fff'}}>$</span>{Math.round((meta && meta.totalPool) || 1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE" podium={<LbPodium rows={displayRows.slice(0, 3)} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#fff'}}/>}>
+      <NewLbRows rows={displayRows.slice(3)} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#fff'}}/>
     </LbCardContent>
   );
 }
