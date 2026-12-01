@@ -1984,7 +1984,7 @@ function ReelsLeaderboard() {
   }, []);
   if (rows === null) return <div className="loading">Loading...</div>;
   const prizes = (meta && meta.prizes) || [];
-  const medalLogo = ['/assets/niksi-gold.png', '/assets/niksi-silver.png', '/assets/niksi-bronze.png']; // Reels has no avatars
+  const medalLogo = ['/assets/niksi-gold.png?v=2', '/assets/niksi-silver.png?v=2', '/assets/niksi-bronze.png?v=2']; // Reels has no avatars
   const displayRows = prizes.map((amt, i) => ({ ...(rows.find(r => r.position === i + 1)
     || { position: i + 1, username: 'No active player yet', wager: 0, prize: amt, placeholder: true }), avatar: medalLogo[i] || null }));
   return (
