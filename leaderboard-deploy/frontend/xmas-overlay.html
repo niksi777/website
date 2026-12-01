@@ -81,8 +81,13 @@
     .lbh img { height: 2.5rem; width: auto; display: block; }
     .lbh b { font-size: 2.5rem; font-weight: 800; letter-spacing: .05em; line-height: 1; }
     .lbh span { font-size: 1.5rem; font-weight: 700; letter-spacing: .16em; line-height: 1; color: #f6b9f9; }
-    .lbl { width: 100%; max-width: 34rem; display: flex; flex-direction: column; gap: .45rem; }
-    .lbl .line { font-size: 2.3rem; padding: .35rem 1rem .3rem; border-radius: .5rem; background: rgba(255,255,255,.07); }
+    .lbl { width: 100%; display: flex; flex-direction: column; gap: .35rem; }
+    .lbk { width: 100%; display: flex; gap: 1rem; padding: 0 1rem; margin-bottom: -.25rem; font-size: 1.15rem; font-weight: 700; letter-spacing: .16em; line-height: 1; color: #f6b9f9; }
+    .lbk span { flex: 1; }
+    .lbk b, .lbl .line b { width: 8.5rem; text-align: right; }
+    .lbk b + b, .lbl .line b + b { width: 7rem; text-align: center; }
+    .lbl .line b + b { align-self: center; padding: .25rem 0 .2rem; border-radius: .4rem; background: rgba(214,124,224,.4); }
+    .lbl .line { font-size: 2.2rem; padding: .2rem .5rem .2rem 1rem; border-radius: .5rem; background: rgba(255,255,255,.07); }
     .lbl .line i { color: #f6b9f9; width: 1.8rem; }
     .ov:not(.nocam) .tile.lbt { flex: 1.15 1 0; padding: 0 1rem; }
     .ov:not(.nocam) .lbc { padding: .7rem 1rem 1.1rem; }
@@ -90,6 +95,10 @@
     .ov:not(.nocam) .lbh img { display: none; }
     .ov:not(.nocam) .lbh b { font-size: 2.2rem; }
     .ov:not(.nocam) .lbh span { font-size: 1.25rem; letter-spacing: .08em; }
+    .ov:not(.nocam) .lbl .line { font-size: 1.9rem; gap: .6rem; padding-left: .6rem; }
+    .ov:not(.nocam) .lbk { gap: .6rem; padding: 0 .6rem; font-size: 1rem; letter-spacing: .1em; }
+    .ov:not(.nocam) .lbk b, .ov:not(.nocam) .lbl .line b { width: 6rem; }
+    .ov:not(.nocam) .lbk b + b, .ov:not(.nocam) .lbl .line b + b { width: 5.2rem; }
 
     /* chat commands, four at a time */
     .cmds { position: relative; width: 100%; height: 11.2rem; }
@@ -150,6 +159,7 @@
       <div class="tile lbt" style="--i:3">
         <div class="lbc">
           <div class="lbh"><img src="/assets/reels.png" alt="REELS"/><b>$1,000</b><span>BI-WEEKLY LEADERBOARD</span></div>
+          <div class="lbk" id="lbk"><span></span><b>WAGERED</b><b>PRIZE</b></div>
           <div class="lbl" id="lb"></div>
         </div>
       </div>
@@ -274,7 +284,10 @@
         }
         // the Reels wager race: the live top three
         var top = ((lb && lb.leaderboard) || []).filter(function (x) { return x.wager > 0; }).slice(0, 3);
-        fill(document.getElementById('lb'), top.length ? top.map(function (x) { return line(x.position, x.username, '$' + Math.round(x.wager).toLocaleString('en-US')); })
+        document.getElementById('lbk').style.display = top.length ? '' : 'none';
+        fill(document.getElementById('lb'), top.length ? top.map(function (x) {
+          var l = line(x.position, x.username, '$' + Math.round(x.wager).toLocaleString('en-US')), p = document.createElement('b');
+          p.textContent = '$' + Number(x.prize || 0).toLocaleString('en-US'); l.appendChild(p); return l; })
           : [line(0, 'WAGER ON REELS'), line(0, 'TO TAKE THE LEAD')]);
         var first = !lists.length; lists = next;
         if (first) { var a = document.getElementById('l-a'); fill(a, lists[0].lines); document.getElementById('l-k').textContent = lists[0].title; var want = Number(qs.get('list')); if (want > 1 && lists[want - 1]) showList(want - 1); }
