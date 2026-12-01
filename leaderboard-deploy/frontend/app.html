@@ -1246,9 +1246,10 @@ nav::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:34px;p
 .xc-door.open .xc-num{color:#c8102e}
 .xc-door:not(.open) .xc-num{position:static;font-size:clamp(30px,5vw,46px);margin-bottom:4px}
 .xc-in{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:100%}
-.xc-dprize{font-family:'Barlow Condensed',sans-serif;font-size:clamp(14px,1.9vw,19px);font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#c8102e;line-height:1.05}
+.xc-dprize{font-family:'Barlow Condensed',sans-serif;font-size:clamp(15px,2.3vw,24px);font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#c8102e;line-height:1.05}
 .xc-dprize.dim{color:rgba(255,255,255,.75);font-size:12px}
-.xc-dwin{font-size:12px;font-weight:600;color:#2a0c14;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xc-dlbl{font-size:clamp(8px,1vw,10px);font-weight:700;letter-spacing:.18em;color:#a30f22;opacity:.7;margin-top:4px}
+.xc-dwin{font-size:clamp(11px,1.5vw,16px);line-height:1.25;font-weight:700;color:#2a0c14;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xc-dstate{font-size:10px;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.8)}
 .xc-btn{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:800;letter-spacing:.14em;padding:7px 18px;border-radius:8px;border:none;background:#fff;color:#a30f22;cursor:pointer}
 .xc-btn:disabled{opacity:.5;cursor:default}
@@ -5157,6 +5158,7 @@ function CalendarPage() {
               {d.opened ? (
                 <div className="xc-in">
                   <div className="xc-dprize">{label(d)}</div>
+                  <div className="xc-dlbl">{d.winners.length > 1 ? 'WINNERS' : 'WINNER'}</div>
                   {d.winners.slice(0, 2).map((w, i) => <div key={i} className="xc-dwin">{w.name}</div>)}
                   {d.winners.length > 2 && <div className="xc-dmore">+{d.winners.length - 2} more</div>}
                 </div>
