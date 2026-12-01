@@ -4916,6 +4916,16 @@ async function xmasVerify(p) {
 // xmas-verify-end
 
 // wheel: one entry per ticket, in the order the tickets sit on the wheel; each winner carries pos, its place on the wheel
+// Discord names written in fancy Unicode letters (circled, squared, bold...) look like dots in small text,
+// so the calendar shows them as plain letters. Only the display changes, never the stored name.
+function xmasName(name) {
+  const plain = Array.from(String(name || '').normalize('NFKC')).map(ch => {
+    const at = ch.codePointAt(0) - 0x1F130; // squared, negative circled and negative squared capitals, 32 apart
+    return at >= 0 && at < 96 && at % 32 < 26 ? String.fromCharCode(65 + at % 32) : ch;
+  }).join('').trim();
+  return plain || String(name || '');
+}
+
 function XmasWheel({ wheel, winners, prize, day, testDay, onClose }) {
   const cvRef = React.useRef(null);
   const rotRef = React.useRef(0);
@@ -4940,7 +4950,7 @@ function XmasWheel({ wheel, winners, prize, day, testDay, onClose }) {
         cx.fillStyle = (ci === 1 || ci === 3) ? '#5a0a14' : '#fff';
         cx.font = `700 ${Math.round(S * (span > 0.3 ? 0.042 : span > 0.075 ? 0.032 : 0.02))}px 'Barlow Condensed',sans-serif`;
         cx.textAlign = 'right'; cx.textBaseline = 'middle';
-        let label = t.name; if (label.length > 14) label = label.slice(0, 13) + '…';
+        let label = xmasName(t.name); if (label.length > 14) label = label.slice(0, 13) + '…';
         cx.fillText(label, R - 22, 0); cx.restore();
       }
     });
@@ -4977,8 +4987,8 @@ function XmasWheel({ wheel, winners, prize, day, testDay, onClose }) {
         <div className="xw-result">
           <div className="xw-kicker">{winners.length > 1 ? 'WINNERS ' + shown + ' OF ' + winners.length : 'WINNER'}</div>
           {winners.length === 1
-            ? <div className="xw-winner" style={{opacity: done ? 1 : 0}}>{winners[0].name}<div className="xw-sub">{winners[0].pos != null ? place(winners[0]) : ''}</div></div>
-            : <div className="xw-list">{winners.map((w, i) => <span key={i} className={i < shown ? 'on' : ''} title={w.pos != null ? place(w) : ''}>{i < shown ? w.name : '?'}</span>)}</div>}
+            ? <div className="xw-winner" style={{opacity: done ? 1 : 0}}>{xmasName(winners[0].name)}<div className="xw-sub">{winners[0].pos != null ? place(winners[0]) : ''}</div></div>
+            : <div className="xw-list">{winners.map((w, i) => <span key={i} className={i < shown ? 'on' : ''} title={w.pos != null ? place(w) : ''}>{i < shown ? xmasName(w.name) : '?'}</span>)}</div>}
         </div>
         {done && <button className="xc-btn" onClick={onClose}>CLOSE</button>}
       </div>
@@ -5159,7 +5169,7 @@ function CalendarPage() {
                 <div className="xc-in">
                   <div className="xc-dprize">{label(d)}</div>
                   <div className="xc-dlbl">{d.winners.length > 1 ? 'WINNERS' : 'WINNER'}</div>
-                  {d.winners.slice(0, 2).map((w, i) => <div key={i} className="xc-dwin">{w.name}</div>)}
+                  {d.winners.slice(0, 2).map((w, i) => <div key={i} className="xc-dwin">{xmasName(w.name)}</div>)}
                   {d.winners.length > 2 && <div className="xc-dmore">+{d.winners.length - 2} more</div>}
                 </div>
               ) : (
@@ -5181,7 +5191,7 @@ function CalendarPage() {
               <span className="xc-rday">DEC {d.day}</span>
               <span className="xc-wprize">{label(d)}</span>
               <span className="xc-wnames">{d.winners.map((w, i) => (
-                <span key={i}>{w.name}{isAdmin && <button className="xc-mini" disabled={busy} onClick={() => openDoor(d.day, i, w.name)}>REDRAW</button>}</span>
+                <span key={i}>{xmasName(w.name)}{isAdmin && <button className="xc-mini" disabled={busy} onClick={() => openDoor(d.day, i, w.name)}>REDRAW</button>}</span>
               ))}</span>
             </div>
           ))}
@@ -5232,7 +5242,7 @@ function CalendarPage() {
               {d.opened ? (<>
                 <div className="xw-prize">{label(d)}</div>
                 <div className="xw-kicker">{d.winners.length > 1 ? 'WINNERS' : 'WINNER'}</div>
-                <div className="xw-list">{d.winners.map((w, i) => <span key={i} className="on">{w.name}</span>)}</div>
+                <div className="xw-list">{d.winners.map((w, i) => <span key={i} className="on">{xmasName(w.name)}</span>)}</div>
               </>) : (<>
                 <div className="xc-peek-title">This door is still closed</div>
                 <div className="xc-peek-text">{d.day > today
