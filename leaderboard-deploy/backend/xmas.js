@@ -232,6 +232,13 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
     if (day > todayDay()) return res.status(400).json({ error: 'That door cannot be opened yet' });
     const list = entrantList();
 
+    // first step of opening: tell the owner what is behind the door. Nothing is drawn or saved yet.
+    if (req.body.reveal) {
+      if (d.opened) return res.status(400).json({ error: 'That door is already open' });
+      if (!list.length) return res.status(400).json({ error: 'Nobody has tickets yet' });
+      return res.json({ ok: true, reveal: true, day, prize: d.prize, count: d.count || 1, tickets: list.reduce((n, e) => n + e.tickets, 0) });
+    }
+
     // redraw one winner of an open door; only the person being replaced is left out
     if (req.body.reroll) {
       const index = Number(req.body.index);

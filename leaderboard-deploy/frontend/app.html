@@ -5050,6 +5050,7 @@ function CalendarPage() {
   const [fair, setFair] = React.useState(false);
   const [proofs, setProofs] = React.useState({});
   const [peek, setPeek] = React.useState(null); // the door a visitor clicked on
+  const [stake, setStake] = React.useState(null); // the prize of the door being opened, shown before the wheel spins
   const clientSeed = () => seed.trim() || Array.from(crypto.getRandomValues(new Uint8Array(8))).map(x => x.toString(16).padStart(2, '0')).join('');
   async function verifyDoor(day) {
     setProofs(p => ({ ...p, [day]: { busy: true } }));
@@ -5080,6 +5081,14 @@ function CalendarPage() {
     if (reroll && !window.confirm('Draw a new winner instead of ' + name + ' for door ' + day + '?')) return;
     setBusy(true); setMsg('');
     try { const d = await post('/admin/xmas/open', { day, reroll, index, clientSeed: clientSeed() }); setSpin(d); }
+    catch (e) { setMsg(e.message); }
+    setBusy(false);
+  }
+  // step one of opening a door: show what is behind it. The wheel spins when SPIN is pressed.
+  async function revealDoor(day) {
+    if (busy) return;
+    setBusy(true); setMsg('');
+    try { setStake(await post('/admin/xmas/open', { day, reveal: true })); }
     catch (e) { setMsg(e.message); }
     setBusy(false);
   }
@@ -5128,7 +5137,7 @@ function CalendarPage() {
                 </div>
               ) : (
                 <div className="xc-in">
-                  {canOpen ? <button className="xc-btn" disabled={busy} onClick={ev => { ev.stopPropagation(); openDoor(d.day); }}>OPEN</button>
+                  {canOpen ? <button className="xc-btn" disabled={busy} onClick={ev => { ev.stopPropagation(); revealDoor(d.day); }}>OPEN</button>
                     : <div className="xc-dstate">{isToday ? 'OPENS TODAY' : d.day < today ? 'NOT OPENED' : 'DEC ' + d.day}</div>}
                 </div>
               )}
@@ -5186,7 +5195,7 @@ function CalendarPage() {
         <div className="xc-empty">{st.totalTickets > 0 ? 'Who has tickets is private. Press My tickets in the Discord to see your own.' : 'No tickets yet. Be the first.'}</div>
       </div>
 
-      {peek && !spin && (() => {
+      {peek && !spin && !stake && (() => {
         const d = st.days.find(x => x.day === peek);
         if (!d) return null;
         return (
@@ -5211,6 +5220,21 @@ function CalendarPage() {
           </div>
         );
       })()}
+
+      {stake && !spin && (
+        <div className="xw-overlay xc-peek" style={{cursor:'default'}}>
+          <div className="xw-box">
+            <div className="xw-kicker">DOOR {stake.day} · DECEMBER {stake.day}</div>
+            <div className="xw-kicker" style={{marginTop:18}}>BEHIND THIS DOOR</div>
+            <div className="xw-prize" style={{fontSize:'clamp(44px,10vw,84px)'}}>{stake.count > 1 ? stake.count + ' x ' : ''}{stake.prize}</div>
+            <div className="xw-kicker" style={{marginTop:6}}>{stake.count > 1 ? stake.count + ' WINNERS' : '1 WINNER'} · {stake.tickets} TICKETS IN THE WHEEL</div>
+            <div className="xc-peek-btns" style={{marginTop:26}}>
+              <button className="xc-btn" style={{fontSize:20,padding:'10px 30px'}} disabled={busy} onClick={() => { const day = stake.day; setStake(null); openDoor(day); }}>SPIN THE WHEEL</button>
+            </div>
+            <button className="xc-mini" style={{marginTop:14,borderColor:'rgba(255,255,255,.3)',color:'#fff'}} onClick={() => setStake(null)}>CANCEL</button>
+          </div>
+        </div>
+      )}
 
       {spin && <XmasWheel wheel={spin.wheel} winners={spin.winners} prize={spin.prize} day={spin.day} testDay={spin.testDay} onClose={() => { setSpin(null); loadState(); }}/>}
     </div>
