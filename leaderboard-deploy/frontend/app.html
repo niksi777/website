@@ -206,6 +206,24 @@
     .lb-tnum{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:2.2rem;line-height:1;color:#fff;width:100%;text-align:center;font-variant-numeric:tabular-nums}
     .lb-tunit{font-size:.65rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,228,228,.65);margin-top:4px}
     .lb-tsep{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1.9rem;color:var(--ac);padding-top:2px;line-height:1;opacity:.8}
+    .lbp{display:grid;grid-template-columns:1fr 1.14fr 1fr;gap:14px;align-items:end;padding:34px 20px 22px;border-bottom:1px solid var(--b2)}
+    .lbp-card{--m:245,166,35;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;min-width:0;padding:26px 12px 18px;border-radius:14px;border:1px solid rgba(var(--m),.5);background:linear-gradient(180deg,rgba(var(--m),.16) 0%,rgba(var(--m),.04) 55%,rgba(255,255,255,.02) 100%)}
+    .lbp-card.r1{padding:34px 12px 26px;border-width:2px}
+    .lbp-card.r2{--m:184,197,208}
+    .lbp-card.r3{--m:205,121,65}
+    .lbp-badge{position:absolute;top:-17px;left:50%;transform:translateX(-50%);box-shadow:0 2px 8px rgba(0,0,0,.45)}
+    .lbp-crown{position:absolute;top:-33px;left:50%;transform:translateX(-50%);width:22px;height:auto}
+    .lbp-av{width:clamp(44px,9vw,76px);height:clamp(44px,9vw,76px);margin-bottom:6px;flex-shrink:0}
+    .lbp-card.r1 .lbp-av{width:clamp(54px,11vw,96px);height:clamp(54px,11vw,96px)}
+    .lbp-av .lb-av,.lbp-av .lb-av-ph{display:flex!important;width:100%!important;height:100%!important;border:2px solid rgb(var(--m));font-size:clamp(1rem,3vw,1.7rem)}
+    .lbp-av img.lb-av{display:block!important}
+    .lbp-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:clamp(.78rem,1.6vw,1.02rem);color:#fff}
+    .lbp-wag{font-size:clamp(.66rem,1.3vw,.82rem);color:var(--mu);font-variant-numeric:tabular-nums}
+    .lbp-wag b{font-weight:600;color:var(--tx)}
+    .lbp-lbl{margin-top:8px;font-size:clamp(.5rem,1vw,.62rem);font-weight:700;letter-spacing:.2em;color:rgba(var(--m),.85)}
+    .lbp-prize{font-family:'Barlow Condensed',sans-serif;font-weight:800;line-height:1;font-size:clamp(1.25rem,4.2vw,2.3rem);color:rgb(var(--m));font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;gap:3px}
+    .lbp-card.r1 .lbp-prize{font-size:clamp(1.5rem,5.4vw,3.1rem)}
+    @media(max-width:520px){.lbp{gap:8px;padding:30px 8px 16px}.lbp-card{padding:22px 6px 14px}.lbp-card.r1{padding:28px 6px 20px}}
     .lb-tblhead{display:grid;grid-template-columns:70px 1fr 130px 100px;padding:8px 20px;font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);border-bottom:1px solid var(--b2)}
     .lb-tblhead span:nth-child(3),.lb-tblhead span:nth-child(4){text-align:right}
     .lb-rows-wrap{max-height:700px;overflow-y:auto;scrollbar-width:none}
@@ -1788,6 +1806,7 @@ function CompactTimer({ endDate }) {
   const [t, setT] = React.useState(calc);
   React.useEffect(() => {
     if (!endDate) return;
+    setT(calc());
     const iv = setInterval(() => setT(calc()), 1000);
     return () => clearInterval(iv);
   }, [endDate]);
@@ -1840,7 +1859,36 @@ function NewLbRows({ rows, prizeField, wagerField, currency }) {
   });
 }
 
-function LbCardContent({ endDate, signupUrl, btnLabel, histBtn, timerSub, prizeAmt, prizeColor, raceLbl, children }) {
+// The top three as a podium: second, first, third. The prize is the big number on each card.
+function LbPodium({ rows, prizeField, wagerField, currency }) {
+  if (!rows || !rows.length) return null;
+  const coin = currency.type === 'coin';
+  const sign = coin ? <img className="lb-coin-ic" src={currency.icon} alt=""/> : <span style={{color: currency.color || 'var(--green)'}}>$</span>;
+  const fmt = (v, cents) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+  const ranked = rows.slice(0, 3).map((e, i) => ({ e, rank: e.position || e.rank || (i + 1) }));
+  const order = ranked.length >= 3 ? [ranked[1], ranked[0], ranked[2]] : ranked;
+  return (
+    <div className="lbp" style={order.length < 3 ? {gridTemplateColumns: 'repeat(' + order.length + ',minmax(0,280px))', justifyContent: 'center'} : undefined}>
+      {order.map(({ e, rank }) => {
+        const name = e.username || '?';
+        const prize = Number(e[prizeField] || 0);
+        return (
+          <div key={rank} className={'lbp-card r' + rank} style={e.placeholder ? {opacity: .6} : undefined}>
+            {rank === 1 && <svg className="lbp-crown" viewBox="0 0 20 12" xmlns="http://www.w3.org/2000/svg"><path d="M1 11 L4 3.5 L8 7.5 L10 0 L12 7.5 L16 3.5 L19 11 Z" fill="#f5a623"/><rect x="1" y="10" width="18" height="2" rx="1" fill="#f5a623"/></svg>}
+            <span className={'lb-rbadge lbp-badge ' + (LB_BADGE_CLS[rank - 1] || '')}>{rank}</span>
+            <div className="lbp-av"><NewAvatar src={e.avatar} name={name}/></div>
+            <div className="lbp-name">{name}</div>
+            <div className="lbp-wag">Wagered <b>{sign}{fmt(e[wagerField], !coin)}</b></div>
+            <div className="lbp-lbl">PRIZE</div>
+            <div className="lbp-prize">{sign}{fmt(prize, !coin && !Number.isInteger(prize))}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function LbCardContent({ endDate, signupUrl, btnLabel, histBtn, timerSub, prizeAmt, prizeColor, raceLbl, podium, children }) {
   return (
     <>
       <div className="lb-race-meta">
@@ -1853,6 +1901,7 @@ function LbCardContent({ endDate, signupUrl, btnLabel, histBtn, timerSub, prizeA
           <a className="lb-meta-btn lb-meta-btn-sec" href="/rewards">REWARDS</a>
         </div>
       </div>
+      {podium}
       <div className="lb-tblhead"><span>RANK</span><span>USERNAME</span><span>WAGERED</span><span>PRIZE</span></div>
       <div className="lb-rows-wrap">{children}</div>
     </>
@@ -1919,8 +1968,8 @@ function GambaLeaderboard() {
   return (
     <LbCardContent endDate={gambaMeta && gambaMeta.endDate} signupUrl="https://gamba.com?c=niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#22c55e'}}>$</span>{Math.round(gambaMeta?.prizePool||500).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="WEEKLY WAGER RACE" histBtn={
       <a href="https://gamba.com/promotions/exclusive-leaderboards/30924" target="_blank" rel="noreferrer" className="lb-meta-btn lb-meta-btn-sec">VIEW ON GAMBA</a>
-    }>
-      <NewLbRows rows={players} prizeField="reward" wagerField="wager" currency={{type:'usd'}}/>
+    } podium={<LbPodium rows={top3} prizeField="reward" wagerField="wager" currency={{type:'usd'}}/>}>
+      {(rest.length > 0 || !top3.length) && <NewLbRows rows={rest} prizeField="reward" wagerField="wager" currency={{type:'usd'}}/>}
     </LbCardContent>
   );
 }
@@ -1935,11 +1984,12 @@ function ReelsLeaderboard() {
   }, []);
   if (rows === null) return <div className="loading">Loading...</div>;
   const prizes = (meta && meta.prizes) || [];
-  const displayRows = prizes.map((amt, i) => rows.find(r => r.position === i + 1)
-    || { position: i + 1, username: 'No active player yet', avatar: null, wager: 0, prize: amt, placeholder: true });
+  const medalLogo = ['/assets/niksi-gold.png', '/assets/niksi-silver.png', '/assets/niksi-bronze.png']; // Reels has no avatars
+  const displayRows = prizes.map((amt, i) => ({ ...(rows.find(r => r.position === i + 1)
+    || { position: i + 1, username: 'No active player yet', wager: 0, prize: amt, placeholder: true }), avatar: medalLogo[i] || null }));
   return (
-    <LbCardContent endDate={meta && meta.end} signupUrl="https://amb.reels.io/niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#d67ce0'}}>$</span>{Math.round((meta && meta.totalPool) || 1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE">
-      <NewLbRows rows={displayRows} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#d67ce0'}}/>
+    <LbCardContent endDate={meta && meta.end} signupUrl="https://amb.reels.io/niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#d67ce0'}}>$</span>{Math.round((meta && meta.totalPool) || 1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE" podium={<LbPodium rows={displayRows.slice(0, 3)} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#d67ce0'}}/>}>
+      <NewLbRows rows={displayRows.slice(3)} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#d67ce0'}}/>
     </LbCardContent>
   );
 }
@@ -1978,8 +2028,8 @@ function ChickenLeaderboard() {
       {histOpen && <ChickenHistoryModal onClose={() => setHistOpen(false)}/>}
       <LbCardContent endDate={meta && meta.end} signupUrl="https://chicken.gg?ref=niksi" btnLabel="SIGN UP" prizeAmt={<>{(meta?.totalPool||1000).toLocaleString('en-US')}<img src="/assets/coin.png" alt="" style={{height:'0.7em',marginLeft:4,verticalAlign:'middle',objectFit:'contain'}}/></>} prizeColor="#f2a93b" raceLbl="WEEKLY WAGER RACE" histBtn={
         <button className="lb-meta-btn lb-meta-btn-sec" onClick={() => setHistOpen(true)}>HISTORY</button>
-      }>
-        <NewLbRows rows={displayRows} prizeField="prize" wagerField="wager" currency={{type:'coin',icon:'/assets/coin.png'}}/>
+      } podium={<LbPodium rows={top3} prizeField="prize" wagerField="wager" currency={{type:'coin',icon:'/assets/coin.png'}}/>}>
+        <NewLbRows rows={rest} prizeField="prize" wagerField="wager" currency={{type:'coin',icon:'/assets/coin.png'}}/>
       </LbCardContent>
     </>
   );
