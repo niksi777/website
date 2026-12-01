@@ -18,6 +18,10 @@ if (PRIZES.reduce((s, p) => s + p, 0) !== POOL) throw new Error('Reels prizes do
 
 const londonDate = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 const maskId = (id) => String(id).slice(0, 4) + '****';
+// Names the owner has given to players he knows, { id: name }. The API has no names, so everyone else shows as a masked id.
+// Read on every request, so a change to the file shows at once.
+const NAMES_PATH = process.env.REELS_NAMES_PATH || path.join(__dirname, '../../reels-names.json');
+const nameOf = (id) => { try { const n = JSON.parse(fs.readFileSync(NAMES_PATH, 'utf8'))[id]; if (n) return String(n); } catch (e) {} return maskId(id); };
 
 module.exports = function mountReels(app) {
   // { start, end, baseline: { updatedAt, players: { id: wager } }, current: { updatedAt, players: [{ id, wager }] }, final: bool }
@@ -52,7 +56,7 @@ module.exports = function mountReels(app) {
 
   app.get('/reels-leaderboard', (req, res) => {
     const players = (period && period.current && period.current.players) || [];
-    res.json({ leaderboard: players.slice(0, PLACES).map((p, i) => ({ position: i + 1, username: maskId(p.id), wager: p.wager, prize: PRIZES[i] })) });
+    res.json({ leaderboard: players.slice(0, PLACES).map((p, i) => ({ position: i + 1, username: nameOf(p.id), wager: p.wager, prize: PRIZES[i] })) });
   });
 
   app.get('/reels-meta', (req, res) => {
