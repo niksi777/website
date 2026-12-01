@@ -1814,7 +1814,7 @@ function NewLbRows({ rows, prizeField, wagerField, currency }) {
   const fmtVal = (v, forceInt) => {
     const num = Number(v||0).toLocaleString('en-US',{minimumFractionDigits:forceInt?0:2,maximumFractionDigits:forceInt?0:2});
     if (currency.type==='coin') return <><img className="lb-coin-ic" src={currency.icon} alt=""/>{num}</>;
-    return <><span style={{color:'var(--green)'}}>$</span><span style={{color:'inherit'}}>{num}</span></>;
+    return <><span style={{color:currency.color||'var(--green)'}}>$</span><span style={{color:'inherit'}}>{num}</span></>;
   };
   return rows.map((e, i) => {
     const rank = e.position || e.rank || (i+1);
@@ -1939,7 +1939,7 @@ function ReelsLeaderboard() {
     || { position: i + 1, username: 'No active player yet', avatar: null, wager: 0, prize: amt, placeholder: true });
   return (
     <LbCardContent endDate={meta && meta.end} signupUrl="https://amb.reels.io/niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#d67ce0'}}>$</span>{Math.round((meta && meta.totalPool) || 1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE">
-      <NewLbRows rows={displayRows} prizeField="prize" wagerField="wager" currency={{type:'usd'}}/>
+      <NewLbRows rows={displayRows} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#d67ce0'}}/>
     </LbCardContent>
   );
 }
