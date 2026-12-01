@@ -1631,7 +1631,9 @@ function HeroCarousel() {
       {
         logo:'/assets/reels.png', color:'#d67ce0', isNew:true,
         title:'NEW PARTNER',
-        perks:['SIGN UP THROUGH MY LINK','LEADERBOARD TO BE ANNOUNCED'],
+        prize:'$1,000', lbType:'BI-WEEKLY',
+        perks:['SIGN UP THROUGH MY LINK'],
+        lbHref:'/leaderboards?tab=reels',
         bigImg:'/assets/reels.png',
         signupHref:'https://amb.reels.io/niksi', signupExt:true,
         noCode:true,
@@ -1916,6 +1918,25 @@ function GambaLeaderboard() {
       <a href="https://gamba.com/promotions/exclusive-leaderboards/30924" target="_blank" rel="noreferrer" className="lb-meta-btn lb-meta-btn-sec">VIEW ON GAMBA</a>
     }>
       <NewLbRows rows={players} prizeField="reward" wagerField="wager" currency={{type:'usd'}}/>
+    </LbCardContent>
+  );
+}
+
+// Reels gives no player names, only an id, so the rows show the start of that id.
+function ReelsLeaderboard() {
+  const [rows, setRows] = React.useState(null);
+  const [meta, setMeta] = React.useState(null);
+  React.useEffect(() => {
+    fetch('/reels-leaderboard').then(r => r.json()).then(d => setRows(d.leaderboard || [])).catch(() => setRows([]));
+    fetch('/reels-meta').then(r => r.json()).then(setMeta).catch(() => {});
+  }, []);
+  if (rows === null) return <div className="loading">Loading...</div>;
+  const prizes = (meta && meta.prizes) || [];
+  const displayRows = prizes.map((amt, i) => rows.find(r => r.position === i + 1)
+    || { position: i + 1, username: 'No active player yet', avatar: null, wager: 0, prize: amt, placeholder: true });
+  return (
+    <LbCardContent endDate={meta && meta.end} signupUrl="https://amb.reels.io/niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#22c55e'}}>$</span>{Math.round((meta && meta.totalPool) || 1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE">
+      <NewLbRows rows={displayRows} prizeField="prize" wagerField="wager" currency={{type:'usd'}}/>
     </LbCardContent>
   );
 }
@@ -2675,7 +2696,7 @@ function CsgowinLeaderboard() {
 
 function LeaderboardsPage() {
   const { user, logout } = useUser();
-  const VALID_TABS = ['krush', 'chicken', 'chickenrace'];
+  const VALID_TABS = ['reels', 'krush', 'chicken', 'chickenrace'];
   const [tab, setTab] = React.useState(() => {
     const t = new URLSearchParams(window.location.search).get('tab');
     return VALID_TABS.includes(t) ? t : 'gamba';
@@ -2732,6 +2753,9 @@ function LeaderboardsPage() {
             <button className={`lb-tab${tab==='gamba'?' active':''}`} onClick={() => changeTab('gamba')}>
               <img src="/assets/gamba2.png" alt="Gamba" onError={e=>e.target.style.display='none'}/>
             </button>
+            <button className={`lb-tab${tab==='reels'?' active':''}`} onClick={() => changeTab('reels')}>
+              <img src="/assets/reels.png" alt="Reels" onError={e=>e.target.style.display='none'}/>
+            </button>
             {chickenActive && (
               <button className={`lb-tab${tab==='chicken'?' active':''}`} onClick={() => changeTab('chicken')}>
                 <img src="/assets/chicken.png" alt="Chicken.gg" onError={e=>e.target.style.display='none'}/>
@@ -2740,6 +2764,7 @@ function LeaderboardsPage() {
 
           </div>
           <div style={{display: tab === 'gamba' ? 'block' : 'none'}}><GambaLeaderboard/></div>
+          <div style={{display: tab === 'reels' ? 'block' : 'none'}}><ReelsLeaderboard/></div>
           <div style={{display: tab === 'chicken' ? 'block' : 'none'}}><ChickenLeaderboard/></div>
           <div style={{display: tab === 'chickenrace' ? 'block' : 'none'}}><ChickenRaceLeaderboard/></div>
         </div>

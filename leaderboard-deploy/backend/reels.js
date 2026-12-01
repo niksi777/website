@@ -1,0 +1,71 @@
+// Reels leaderboard: a bi-weekly wager race on the creator API.
+//
+// The API only counts whole days (London time) and answers with rank, a 16 character id and the wager of each
+// player, nothing else. A race that starts in the middle of a day therefore keeps a baseline: what every player
+// had wagered that day when the race started, which is taken off again. The API's numbers move about once an
+// hour, so start and end are exact to within that hour: nothing the API reports after the end time is counted.
+const fs = require('fs');
+const path = require('path');
+
+const API = 'https://cryptox-crm.up.railway.app/api/v1/creator-api/wager';
+const PERIOD_PATH = process.env.REELS_PERIOD_PATH || path.join(__dirname, '../../reels-period.json');
+const POLL_MS = 5 * 60 * 1000;
+const POOL = 1000;
+const PLACES = 10;
+// each place gets half of the place above; the last place gets the same as the one above it, so the pool adds up exactly
+const PRIZES = Array.from({ length: PLACES }, (_, i) => POOL / Math.pow(2, Math.min(i + 1, PLACES - 1)));
+
+const londonDate = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+const maskId = (id) => String(id).slice(0, 4) + '****';
+
+module.exports = function mountReels(app) {
+  // { start, end, baseline: { updatedAt, players: { id: wager } }, current: { updatedAt, players: [{ id, wager }] }, final: bool }
+  let period = null;
+  try { period = JSON.parse(fs.readFileSync(PERIOD_PATH, 'utf8')); } catch (e) {}
+  const save = () => fs.writeFileSync(PERIOD_PATH, JSON.stringify(period, null, 2));
+
+  async function update() {
+    try {
+      if (!process.env.REELS_API_KEY || !period || !period.start || period.final || Date.now() < period.start) return;
+      const r = await fetch(`${API}?from=${londonDate(period.start)}&to=${londonDate(period.end)}`, { headers: { Authorization: 'Bearer ' + process.env.REELS_API_KEY } });
+      if (!r.ok) { console.log('REELS: api answered', r.status); return; }
+      const j = await r.json();
+      if (!j || !Array.isArray(j.players)) { console.log('REELS: unexpected response', JSON.stringify(j).slice(0, 200)); return; }
+      const at = new Date(j.updatedAt).getTime() || Date.now();
+      if (at >= period.end) { // these numbers are from after the end: the standings before them are the result
+        period.final = true; save();
+        console.log('REELS: race ended, final standings kept');
+        return;
+      }
+      const base = (period.baseline && period.baseline.players) || {};
+      const players = j.players
+        .map(p => ({ id: p.id, wager: Math.round((Number(p.wager) - (Number(base[p.id]) || 0)) * 100) / 100 }))
+        .filter(p => p.wager > 0)
+        .sort((a, b) => b.wager - a.wager);
+      period.current = { updatedAt: at, players };
+      save();
+    } catch (e) { console.log('REELS update error:', e.message); }
+  }
+  setInterval(update, POLL_MS).unref();
+  update();
+
+  app.get('/reels-leaderboard', (req, res) => {
+    const players = (period && period.current && period.current.players) || [];
+    res.json({ leaderboard: players.slice(0, PLACES).map((p, i) => ({ position: i + 1, username: maskId(p.id), wager: p.wager, prize: PRIZES[i] })) });
+  });
+
+  app.get('/reels-meta', (req, res) => {
+    const on = !!(period && period.start && period.end);
+    res.json({
+      start: on ? period.start : null,
+      end: on ? period.end : null,
+      active: on,
+      ended: on && (!!period.final || Date.now() >= period.end),
+      totalPool: POOL,
+      prizes: PRIZES,
+      lastUpdated: (period && period.current && period.current.updatedAt) || null,
+    });
+  });
+
+  return { update };
+};
