@@ -11,9 +11,10 @@ const API = 'https://cryptox-crm.up.railway.app/api/v1/creator-api/wager';
 const PERIOD_PATH = process.env.REELS_PERIOD_PATH || path.join(__dirname, '../../reels-period.json');
 const POLL_MS = 5 * 60 * 1000;
 const POOL = 1000;
-const PLACES = 10;
-// each place gets half of the place above; the last place gets the same as the one above it, so the pool adds up exactly
-const PRIZES = Array.from({ length: PLACES }, (_, i) => POOL / Math.pow(2, Math.min(i + 1, PLACES - 1)));
+// chosen by the owner 2026-12-01: places 6 to 10 still pay something worth playing for
+const PRIZES = [400, 200, 125, 75, 50, 40, 35, 30, 25, 20];
+const PLACES = PRIZES.length;
+if (PRIZES.reduce((s, p) => s + p, 0) !== POOL) throw new Error('Reels prizes do not add up to the pool');
 
 const londonDate = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 const maskId = (id) => String(id).slice(0, 4) + '****';
