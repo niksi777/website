@@ -12,7 +12,7 @@ const PERIOD_PATH = process.env.REELS_PERIOD_PATH || path.join(__dirname, '../..
 const POLL_MS = 5 * 60 * 1000;
 const POOL = 1000;
 // chosen by the owner 2026-12-01: places 6 to 10 still pay something worth playing for
-const PRIZES = [400, 200, 125, 75, 50, 40, 35, 30, 25, 20];
+const PRIZES = [450, 225, 125, 75, 50, 25, 20, 15, 10, 5];
 const PLACES = PRIZES.length;
 if (PRIZES.reduce((s, p) => s + p, 0) !== POOL) throw new Error('Reels prizes do not add up to the pool');
 
