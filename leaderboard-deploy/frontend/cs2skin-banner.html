@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"/>
+  <title>CS2Skin stream banner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet"/>
+  <style>
+    /* Small stream banner for CS2Skin: the logo and the code, nothing else. Made for a 400x120 browser source;
+       everything is sized from the width, so any 10:3 size (600x180, 800x240) stays sharp. ?still stops the motion. */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: calc(100vw / 40); }
+    html, body { width: 100vw; height: 30vw; overflow: hidden; background: transparent; }
+
+    .banner { position: relative; width: 40rem; height: 12rem; overflow: hidden; border-radius: 1.4rem; border: .15rem solid #8b5cf6;
+      display: flex; align-items: center; justify-content: center; gap: 2.2rem;
+      font-family: 'Barlow Condensed', sans-serif; color: #fff; text-align: center;
+      background:
+        radial-gradient(ellipse 60% 120% at 50% 115%, rgba(139,92,246,.38) 0%, transparent 70%),
+        linear-gradient(180deg, #1c1729 0%, #110e19 100%); }
+    .banner > * { opacity: 0; transform: translateY(.5rem); transition: opacity .6s ease, transform .6s ease; }
+    .ready > * { opacity: 1; transform: none; }
+    .ready > .code { transition-delay: .2s; }
+
+    .logo { height: 5.6rem; width: auto; display: block; }
+    .div { width: .1rem; height: 6.4rem; background: linear-gradient(180deg, transparent, rgba(167,139,250,.75), transparent); }
+    .code { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
+    .kicker { font-size: 1.25rem; font-weight: 700; letter-spacing: .3em; line-height: 1; color: #c4b5fd; padding-left: .3em; white-space: nowrap; }
+    /* the one looping effect: a band of light crosses the code now and then */
+    .big { font-size: 5.4rem; font-weight: 800; letter-spacing: .12em; line-height: .86; padding-left: .12em; white-space: nowrap;
+      background: linear-gradient(100deg, #fff 0%, #fff 42%, #c4b5fd 50%, #fff 58%, #fff 100%) 100% 0 / 300% 100%;
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 0 .9rem rgba(139,92,246,.65)); animation: glint 7s ease-in-out infinite; }
+    @keyframes glint { 0%, 70% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+    .still * { transition: none !important; animation: none !important; }
+  </style>
+</head>
+<body>
+  <div class="banner" id="b">
+    <img class="logo" src="/assets/cs2skin.png" alt="CS2SKIN"/>
+    <div class="div"></div>
+    <div class="code">
+      <div class="kicker">USE CODE</div>
+      <div class="big">NIKSI</div>
+    </div>
+  </div>
+  <script>
+    if (new URLSearchParams(location.search).has('still')) document.body.classList.add('still');
+    document.getElementById('b').classList.add('ready');
+  </script>
+</body>
+</html>
