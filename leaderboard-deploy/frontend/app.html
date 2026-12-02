@@ -1889,12 +1889,13 @@ function LbPodium({ rows, prizeField, wagerField, currency }) {
   );
 }
 
-function LbCardContent({ endDate, signupUrl, btnLabel, histBtn, timerSub, prizeAmt, prizeColor, raceLbl, podium, children }) {
+function LbCardContent({ endDate, signupUrl, btnLabel, histBtn, timerSub, endedNote, prizeAmt, prizeColor, raceLbl, podium, children }) {
   return (
     <>
       <div className="lb-race-meta">
         {prizeAmt && <div className="lb-prize-hdr"><div className="lb-prize-hdr-amt" style={{color:prizeColor||'#fff'}}>{prizeAmt}</div>{raceLbl && <div className="lb-prize-hdr-lbl">{raceLbl}</div>}</div>}
-        <CompactTimer endDate={endDate}/>
+        {/* a race that is over for good shows a note in place of the timer */}
+        {endedNote || <CompactTimer endDate={endDate}/>}
         {timerSub}
         <div className="lb-meta-btns">
           <a className="lb-meta-btn lb-meta-btn-signup" href={signupUrl} target="_blank" rel="noreferrer">{btnLabel}</a>
@@ -2023,11 +2024,21 @@ function ChickenLeaderboard() {
   const top3 = displayRows.slice(0, 3);
   const rest = displayRows.slice(3);
   const podiumOrder = top3.length >= 3 ? [top3[1], top3[0], top3[2]] : top3;
+  // the Chicken partnership is over: an ended race shows the final results and points to CS2Skin
+  const isEnded = !!(meta && meta.end && Date.now() > meta.end);
+  const endedNote = isEnded ? (
+    <div style={{textAlign:'center',margin:'14px auto 16px',maxWidth:440}}>
+      <span style={{display:'inline-block',background:'#f2a93b',color:'#1a1100',padding:'5px 18px',borderRadius:8,fontFamily:"'Barlow Condensed',sans-serif",fontWeight:700,letterSpacing:'.08em',fontSize:13}}>LEADERBOARD ENDED</span>
+      <div style={{marginTop:12,fontSize:14,lineHeight:1.5,color:'rgba(255,255,255,.8)'}}>
+        The Chicken leaderboard is over. We are moving to <strong style={{color:'#fff'}}>CS2Skin</strong>, where a new <strong style={{color:'#fff'}}>$500 leaderboard</strong> is coming.
+      </div>
+    </div>
+  ) : null;
 
   return (
     <>
       {histOpen && <ChickenHistoryModal onClose={() => setHistOpen(false)}/>}
-      <LbCardContent endDate={meta && meta.end} signupUrl="https://chicken.gg?ref=niksi" btnLabel="SIGN UP" prizeAmt={<>{(meta?.totalPool||1000).toLocaleString('en-US')}<img src="/assets/coin.png" alt="" style={{height:'0.7em',marginLeft:4,verticalAlign:'middle',objectFit:'contain'}}/></>} prizeColor="#f2a93b" raceLbl="WEEKLY WAGER RACE" histBtn={
+      <LbCardContent endDate={meta && meta.end} endedNote={endedNote} signupUrl={isEnded ? 'https://cs2skin.com/r/NIKSI' : 'https://chicken.gg?ref=niksi'} btnLabel={isEnded ? 'SIGN UP ON CS2SKIN' : 'SIGN UP'} prizeAmt={<>{(meta?.totalPool||1000).toLocaleString('en-US')}<img src="/assets/coin.png" alt="" style={{height:'0.7em',marginLeft:4,verticalAlign:'middle',objectFit:'contain'}}/></>} prizeColor="#f2a93b" raceLbl={isEnded ? 'FINAL RESULTS' : 'WEEKLY WAGER RACE'} histBtn={
         <button className="lb-meta-btn lb-meta-btn-sec" onClick={() => setHistOpen(true)}>HISTORY</button>
       } podium={<LbPodium rows={top3} prizeField="prize" wagerField="wager" currency={{type:'coin',icon:'/assets/coin.png'}}/>}>
         <NewLbRows rows={rest} prizeField="prize" wagerField="wager" currency={{type:'coin',icon:'/assets/coin.png'}}/>
