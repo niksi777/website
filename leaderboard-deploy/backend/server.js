@@ -341,9 +341,8 @@ async function updateChickenLeaderboard() {
   }
 }
 
-// Poll every 3 min - chicken.gg hasn't confirmed an exact rate limit, watch logs for 429s
-setInterval(updateChickenLeaderboard, 3 * 60 * 1000);
-updateChickenLeaderboard();
+// The Chicken partnership ended 2026-12-02 and Chicken is off the site, so its API is no longer polled.
+// The endpoints below still answer from the saved final numbers.
 
 const CHICKEN_PRIZES = [185, 75, 40, 20, 15, 10, 10, 8, 7, 5]; // coins, sums to 375
 

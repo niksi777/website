@@ -1487,10 +1487,6 @@ function Navbar() {
 
 function HeroCarousel() {
     const [slide, setSlide] = React.useState(0);
-    const [chickenActive, setChickenActive] = React.useState(false);
-    React.useEffect(() => {
-      fetch('/chicken-meta').then(r => r.json()).then(d => setChickenActive(!!d.active)).catch(() => {});
-    }, []);
 
     const KickMark = (st) => <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style={st}><path fill="white" d="M1.333 0h8v5.333H12V2.667h2.667V0h8v8H20v2.667h-2.667v2.666H20V16h2.667v8h-8v-2.667H12v-2.666H9.333V24h-8Z"/></svg>;
     const SLIDES = [
@@ -1501,9 +1497,9 @@ function HeroCarousel() {
       {rgb:'83,252,24', color:'#53fc18', base:[6,14,3], tag:'Live', title:'WATCH LIVE', line:'ON KICK.COM', desc:'Bonus hunts and live casino on Kick',
         cta:'WATCH NOW', href:'https://kick.com/niksi777', ext:true, kick:true, btnText:'#06210a'},
     ];
-    if (chickenActive) SLIDES.push(
-      {rgb:'252,154,14', color:'#fc9a0e', base:[10,8,4], tag:'Leaderboard', title:'375 WEEKLY', line:'ON CHICKEN.GG', desc:'Compete for your share of the prize pool',
-        cta:'VIEW LEADERBOARD', href:'/leaderboards?tab=chicken', logo:'/assets/chicken.png'});
+    SLIDES.push(
+      {rgb:'124,58,237', color:'#a78bfa', base:[9,6,18], tag:'New Partner', title:'CS2SKIN', line:'LEADERBOARD COMING SOON', desc:'Sign up with code NIKSI',
+        cta:'SIGN UP', href:'https://cs2skin.com/r/NIKSI', ext:true, logo:'/assets/cs2skin.png'});
     const total = SLIDES.length;
     const totalRef = React.useRef(total);
     totalRef.current = total;
@@ -1645,11 +1641,6 @@ function HeroCarousel() {
     const Arr = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="13" height="13"><path d="M5 12h14M12 5l7 7-7 7"/></svg>;
     const Ext = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="13" height="13"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>;
 
-    const [chickenActive, setChickenActive] = React.useState(false);
-    React.useEffect(() => {
-      fetch('/chicken-meta').then(r => r.json()).then(d => setChickenActive(!!d.active)).catch(() => {});
-    }, []);
-
     const platforms = [
       {
         logo:'/assets/reels.png', color:'#d67ce0', isNew:true,
@@ -1669,14 +1660,14 @@ function HeroCarousel() {
         signupHref:'https://gamba.com?c=niksi', signupExt:true,
         lbHref:'/leaderboards',
       },
-      ...(chickenActive ? [{
-        logo:'/assets/chicken.png', color:'#f2a93b',
-        prize:'375', prizeIcon:<img src="/assets/coin.png" alt="" style={{height:'0.75em',verticalAlign:'middle',objectFit:'contain'}}/>, lbType:'WEEKLY',
-        perks:['0.5% WAGERBACK','UP TO 15% LOSSBACK'],
-        bigImg:'/assets/chicken.png',
-        signupHref:'https://chicken.gg?ref=niksi', signupExt:true,
-        lbHref:'/leaderboards?tab=chicken',
-      }] : []),
+      {
+        logo:'/assets/cs2skin.png', color:'#a78bfa', isNew:true,
+        title:'LEADERBOARD', subtitle:'COMING SOON',
+        perks:['SIGN UP THROUGH MY LINK'],
+        bigImg:'/assets/cs2skin.png',
+        signupHref:'https://cs2skin.com/r/NIKSI', signupExt:true,
+        lbHref:'/leaderboards?tab=cs2skin',
+      },
 
     ];
 
@@ -1996,112 +1987,19 @@ function ReelsLeaderboard() {
   );
 }
 
-function ChickenLeaderboard() {
-  const [rows, setRows] = React.useState(null);
-  const [meta, setMeta] = React.useState(null);
-  const [histOpen, setHistOpen] = React.useState(false);
-  React.useEffect(() => {
-    fetch('/chicken-leaderboard?limit=20').then(r => r.json()).then(d => setRows(d.leaderboard || [])).catch(() => setRows([]));
-    fetch('/chicken-meta').then(r => r.json()).then(setMeta).catch(() => {});
-  }, []);
-
-  const fmtPrize = p => (p.prize > 0 ? Number(p.prize).toLocaleString('en-US') : '-');
-  const fmtWager = p => (p.wager > 0 ? Number(p.wager).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '-');
-  const maskName = name => {
-    if (!name || name.length <= 4) return name;
-    return name.slice(0,2) + '*'.repeat(name.length - 4) + name.slice(-2);
-  };
-
-  if (rows === null) return <div className="loading">Loading...</div>;
-
-  const prizes = (meta && meta.prizes) || [600,160,80,48,32,24,20,16,12,8];
-  const displayRows = prizes.map((amt, i) => {
-    const existing = rows.find(r => r.position === i + 1);
-    if (existing) return { ...existing, username: maskName(existing.username) };
-    return { position: i + 1, username: 'No active player yet', avatar: null, wager: 0, prize: amt, placeholder: true };
-  });
-
-  const top3 = displayRows.slice(0, 3);
-  const rest = displayRows.slice(3);
-  const podiumOrder = top3.length >= 3 ? [top3[1], top3[0], top3[2]] : top3;
-  // the Chicken partnership is over: an ended race shows the final results and points to CS2Skin
-  const isEnded = !!(meta && meta.end && Date.now() > meta.end);
-  const endedNote = isEnded ? (
-    <div style={{textAlign:'center',margin:'14px auto 16px',maxWidth:440}}>
-      <span style={{display:'inline-block',background:'#f2a93b',color:'#1a1100',padding:'5px 18px',borderRadius:8,fontFamily:"'Barlow Condensed',sans-serif",fontWeight:700,letterSpacing:'.08em',fontSize:13}}>LEADERBOARD ENDED</span>
-      <div style={{marginTop:12,fontSize:14,lineHeight:1.5,color:'rgba(255,255,255,.8)'}}>
-        The Chicken leaderboard is over. We are moving to <strong style={{color:'#fff'}}>CS2Skin</strong>, where a new <strong style={{color:'#fff'}}>$500 leaderboard</strong> is coming.
-      </div>
-    </div>
-  ) : null;
-
+// CS2Skin is a partner without a leaderboard yet: the tab says one is coming and has the sign-up link
+function Cs2skinLeaderboard() {
   return (
-    <>
-      {histOpen && <ChickenHistoryModal onClose={() => setHistOpen(false)}/>}
-      <LbCardContent endDate={meta && meta.end} endedNote={endedNote} signupUrl={isEnded ? 'https://cs2skin.com/r/NIKSI' : 'https://chicken.gg?ref=niksi'} btnLabel={isEnded ? 'SIGN UP ON CS2SKIN' : 'SIGN UP'} prizeAmt={<>{(meta?.totalPool||1000).toLocaleString('en-US')}<img src="/assets/coin.png" alt="" style={{height:'0.7em',marginLeft:4,verticalAlign:'middle',objectFit:'contain'}}/></>} prizeColor="#f2a93b" raceLbl={isEnded ? 'FINAL RESULTS' : 'WEEKLY WAGER RACE'} histBtn={
-        <button className="lb-meta-btn lb-meta-btn-sec" onClick={() => setHistOpen(true)}>HISTORY</button>
-      } podium={<LbPodium rows={top3} prizeField="prize" wagerField="wager" currency={{type:'coin',icon:'/assets/coin.png'}}/>}>
-        <NewLbRows rows={rest} prizeField="prize" wagerField="wager" currency={{type:'coin',icon:'/assets/coin.png'}}/>
-      </LbCardContent>
-    </>
-  );
-}
-function ChickenRaceLeaderboard() {
-  const [race, setRace] = React.useState(null);
-  React.useEffect(() => {
-    fetch('/chicken-wager-race').then(r => r.json()).then(setRace).catch(() => {});
-  }, []);
-
-  const maskName = name => {
-    if (!name || name.length <= 4) return name;
-    return name.slice(0,2) + '*'.repeat(name.length - 4) + name.slice(-2);
-  };
-
-  if (race === null) return <div className="loading">Loading...</div>;
-
-  return (
-    <div className="f2">
-      <div style={{textAlign:'center',marginBottom:40}}>
-        <div className="lb-prize-amt">
-          <img src="/assets/coin.png" className="lb-coin-icon" alt="" onError={e=>e.target.style.display='none'}/>
-          <span style={{color:'#fff'}}>{race.prize.toLocaleString('en-US')}</span>
+    <div className="lb-race-meta" style={{paddingBottom:40}}>
+      <div style={{textAlign:'center',margin:'22px auto 20px',maxWidth:460}}>
+        <span style={{display:'inline-block',background:'#7c3aed',color:'#fff',padding:'5px 18px',borderRadius:8,fontFamily:"'Barlow Condensed',sans-serif",fontWeight:700,letterSpacing:'.08em',fontSize:13}}>LEADERBOARD COMING SOON</span>
+        <div style={{marginTop:14,fontSize:14,lineHeight:1.5,color:'rgba(255,255,255,.8)'}}>
+          A <strong style={{color:'#fff'}}>CS2Skin</strong> leaderboard is on its way. Sign up with code <strong style={{color:'#fff'}}>NIKSI</strong> now, so you are ready when it starts.
         </div>
-        <div className="lb-prize-lbl">Prize - First to Wager {race.goal.toLocaleString('en-US')} Coins Wins</div>
-        <div className="lb-code" style={{marginTop:10}}>Use code <strong>NIKSI</strong> to qualify</div>
       </div>
-
-      <div className="lb-cta-row" style={{marginBottom:28}}>
-        <a href="https://chicken.gg?ref=niksi" target="_blank" rel="noreferrer" className="lb-cta-btn lb-cta-chicken">
-          Sign Up Here
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{width:11,height:11}}><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-        </a>
-      </div>
-
-      <div className="race-section">
-        {race.winner ? (
-          <div className="race-winner">
-            <Avatar src={race.winner.avatar} className="tr-av"/>
-            <div>
-              <div className="race-winner-badge">Race Won</div>
-              <div className="race-winner-name">{maskName(race.winner.username)}</div>
-            </div>
-          </div>
-        ) : race.referrals.length === 0 ? (
-          <div className="lb-hist-empty">No wagers tracked yet.</div>
-        ) : (
-          race.referrals.map((p, i) => (
-            <div className="race-row" key={i}>
-              <div className="race-name">{maskName(p.username)}</div>
-              <div className="race-bar-wrap">
-                <div className="race-bar-fill" style={{width:`${Math.round(p.progress*100)}%`}}/>
-              </div>
-              <div className="race-amt">
-                <img src="/assets/coin.png" className="lb-coin-icon-sm" alt="" onError={e=>e.target.style.display='none'}/>
-                {Number(p.wager).toLocaleString('en-US',{maximumFractionDigits:0})} / {race.goal.toLocaleString('en-US')}
-              </div>
-            </div>
-          ))
-        )}
+      <div className="lb-meta-btns">
+        <a className="lb-meta-btn lb-meta-btn-signup" href="https://cs2skin.com/r/NIKSI" target="_blank" rel="noreferrer">SIGN UP ON CS2SKIN</a>
+        <a className="lb-meta-btn lb-meta-btn-sec" href="/rewards">REWARDS</a>
       </div>
     </div>
   );
@@ -2365,94 +2263,6 @@ function HistoryModal({ onClose }) {
                     <div className="lb-hist-stats">
                       <div className="lb-hist-stat">
                         <div className="lb-hist-stat-val">${Number(h.prizePool||0).toLocaleString('en-US')}</div>
-                        <div className="lb-hist-stat-lbl">Prize Pool</div>
-                      </div>
-                      <div className="lb-hist-stat">
-                        <div className="lb-hist-stat-val">{h.totalUsers ?? (h.entries?h.entries.length:0)}</div>
-                        <div className="lb-hist-stat-lbl">Players</div>
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ChickenHistoryDetail({ entry }) {
-  const fmtCoins = n => n > 0 ? Number(n).toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2}) : '-';
-  const players = entry.entries || [];
-  return (
-    <div>
-      <div style={{textAlign:'center',marginBottom:28}}>
-        <div className="lb-prize-amt"><img src="/assets/coin.png" className="lb-coin-icon" alt="" onError={e=>e.target.style.display='none'}/><span style={{color:'#fff'}}>{Number(entry.prizePool||0).toLocaleString('en-US')}</span></div>
-        <div className="lb-prize-lbl">{entry.label}</div>
-        <div className="lb-code" style={{marginTop:8}}>{entry.start||'?'} - {entry.end||'?'}</div>
-      </div>
-      {players.length === 0 ? (
-        <div className="lb-hist-empty">No entries saved for this period.</div>
-      ) : (
-        <table className="lb-table">
-          <thead><tr><th>Place</th><th></th><th>Player</th><th>Wagered</th><th>Prize</th></tr></thead>
-          <tbody>
-            {players.map((p, i) => (
-              <tr key={i}>
-                <td><span className="tr-rank">#{p.position||i+1}</span></td>
-                <td><Avatar src={p.avatar} className="tr-av"/></td>
-                <td><span className="tr-name">{p.username||'Hidden'}</span></td>
-                <td><span className="tr-wager"><img src="/assets/coin.png" className="lb-coin-icon-sm" alt="" onError={e=>e.target.style.display='none'}/>{fmtCoins(p.wager)}</span></td>
-                <td><span className="tr-prize"><img src="/assets/coin.png" className="lb-coin-icon-sm" alt="" onError={e=>e.target.style.display='none'}/>{p.prize > 0 ? Number(p.prize).toLocaleString('en-US') : '-'}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
-  );
-}
-
-function ChickenHistoryModal({ onClose }) {
-  const [history, setHistory] = React.useState(null);
-  const [selected, setSelected] = React.useState(null);
-  React.useEffect(() => {
-    fetch('/chicken-lb-history').then(r => r.json()).then(d => setHistory(Array.isArray(d) ? d.slice().reverse() : [])).catch(() => setHistory([]));
-  }, []);
-  return (
-    <div className="lb-modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="lb-modal">
-        <button className="lb-modal-close" onClick={onClose}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16"><path d="M18 6L6 18M6 6l12 12"/></svg>
-        </button>
-        {selected ? (
-          <>
-            <button className="lb-back-btn" onClick={() => setSelected(null)}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="11" height="11"><path d="M15 18l-6-6 6-6"/></svg>
-              Back to list
-            </button>
-            <ChickenHistoryDetail entry={selected}/>
-          </>
-        ) : (
-          <>
-            <div className="lb-modal-title">Previous Leaderboards</div>
-            {history === null ? (
-              <div className="lb-hist-empty">Loading...</div>
-            ) : history.length === 0 ? (
-              <div className="lb-hist-empty">No leaderboards recorded yet.</div>
-            ) : (
-              <div className="lb-hist-list">
-                {history.map((h, i) => (
-                  <button key={h.id||i} className="lb-hist-item" onClick={() => setSelected(h)}>
-                    <div>
-                      <div className="lb-hist-label">{h.label}</div>
-                      <div className="lb-hist-period">{h.start||'?'} - {h.end||'?'}</div>
-                    </div>
-                    <div className="lb-hist-stats">
-                      <div className="lb-hist-stat">
-                        <div className="lb-hist-stat-val">{Number(h.prizePool||0).toLocaleString('en-US')} coins</div>
                         <div className="lb-hist-stat-lbl">Prize Pool</div>
                       </div>
                       <div className="lb-hist-stat">
@@ -2761,18 +2571,15 @@ function CsgowinLeaderboard() {
 
 function LeaderboardsPage() {
   const { user, logout } = useUser();
-  const VALID_TABS = ['reels', 'krush', 'chicken', 'chickenrace'];
+  const VALID_TABS = ['reels', 'krush', 'cs2skin'];
   const [tab, setTab] = React.useState(() => {
     const t = new URLSearchParams(window.location.search).get('tab');
     return VALID_TABS.includes(t) ? t : 'gamba';
   });
   const [krushActive, setKrushActive] = React.useState(false);
   const [krushEnded, setKrushEnded] = React.useState(false);
-  const [chickenActive, setChickenActive] = React.useState(false);
   const [gambaAmt, setGambaAmt] = React.useState(null);
   const [krushAmt, setKrushAmt] = React.useState(null);
-  const [chickenAmt, setChickenAmt] = React.useState(null);
-  const [chickenRaceAmt, setChickenRaceAmt] = React.useState(null);
 
   function changeTab(t) {
     setTab(t);
@@ -2799,14 +2606,6 @@ function LeaderboardsPage() {
       if (d.totalPool) setKrushAmt(Math.round(d.totalPool));
       if (!d.active && !ended && tab === 'krush') setTab('gamba');
     }).catch(() => {});
-    fetch('/chicken-meta').then(r => r.json()).then(d => {
-      setChickenActive(!!d.active);
-      if (d.totalPool) setChickenAmt(Math.round(d.totalPool));
-      if (!d.active && (tab === 'chicken' || tab === 'chickenrace')) setTab('gamba');
-    }).catch(() => {});
-    fetch('/chicken-wager-race').then(r => r.json()).then(d => {
-      if (d && d.prize) setChickenRaceAmt(d.prize);
-    }).catch(() => {});
   }, []);
 
   return (
@@ -2821,17 +2620,14 @@ function LeaderboardsPage() {
             <button className={`lb-tab${tab==='reels'?' active':''}`} onClick={() => changeTab('reels')}>
               <img src="/assets/reels.png" alt="Reels" onError={e=>e.target.style.display='none'}/>
             </button>
-            {chickenActive && (
-              <button className={`lb-tab${tab==='chicken'?' active':''}`} onClick={() => changeTab('chicken')}>
-                <img src="/assets/chicken.png" alt="Chicken.gg" onError={e=>e.target.style.display='none'}/>
-              </button>
-            )}
+            <button className={`lb-tab${tab==='cs2skin'?' active':''}`} onClick={() => changeTab('cs2skin')}>
+              <img src="/assets/cs2skin.png" alt="CS2Skin" onError={e=>e.target.style.display='none'}/>
+            </button>
 
           </div>
           <div style={{display: tab === 'gamba' ? 'block' : 'none'}}><GambaLeaderboard/></div>
           <div style={{display: tab === 'reels' ? 'block' : 'none'}}><ReelsLeaderboard/></div>
-          <div style={{display: tab === 'chicken' ? 'block' : 'none'}}><ChickenLeaderboard/></div>
-          <div style={{display: tab === 'chickenrace' ? 'block' : 'none'}}><ChickenRaceLeaderboard/></div>
+          <div style={{display: tab === 'cs2skin' ? 'block' : 'none'}}><Cs2skinLeaderboard/></div>
         </div>
       </div>
 
@@ -4118,10 +3914,6 @@ function fmtDate(iso) {
     const [loading,setLoading]=React.useState(false);
     const [fetching,setFetching]=React.useState(true);
     const [msg,setMsg]=React.useState('');
-    const [chickenLabel,setChickenLabel]=React.useState('');
-    const [chickenSnapLoading,setChickenSnapLoading]=React.useState(false);
-    const [chickenSnapMsg,setChickenSnapMsg]=React.useState('');
-    const [chickenSnapErr,setChickenSnapErr]=React.useState('');
     const [err,setErr]=React.useState('');
 
     const [krushMeta,setKrushMeta]=React.useState(null);
@@ -4132,17 +3924,6 @@ function fmtDate(iso) {
       fetch('/krush-meta').then(r=>r.json()).then(setKrushMeta).catch(()=>{});
     }
     React.useEffect(()=>{ loadKrushMeta(); },[]);
-
-    const [chickenRace,setChickenRace]=React.useState(null);
-    const [chickenGoal,setChickenGoal]=React.useState('10000');
-    const [chickenPrize,setChickenPrize]=React.useState('100');
-    const [chickenRaceLoading,setChickenRaceLoading]=React.useState(false);
-    const [chickenRaceMsg,setChickenRaceMsg]=React.useState('');
-
-    function loadChickenRace(){
-      fetch('/chicken-wager-race').then(r=>r.json()).then(setChickenRace).catch(()=>{});
-    }
-    React.useEffect(()=>{ loadChickenRace(); },[]);
 
     const [csgowinRaceAdmin,setCsgowinRaceAdmin]=React.useState(null);
     const [csgowinGoal,setCsgowinGoal]=React.useState('10000');
@@ -4171,22 +3952,6 @@ function fmtDate(iso) {
         else setCsgowinRaceMsg(d.error||'Failed');
       }catch(e){ setCsgowinRaceMsg('Error: '+e.message); }
       setCsgowinRaceLoading(false);
-    }
-
-    async function startChickenRace(){
-      if(chickenRace && chickenRace.winner && !window.confirm('This race already has a winner. Start a new wager race now? This resets progress for everyone.')) return;
-      setChickenRaceLoading(true);setChickenRaceMsg('');
-      try{
-        const r=await fetch(`/admin/chicken/race/start?session=${sessionId}`,{
-          method:'POST',
-          headers:{'Content-Type':'application/json','x-session-id':sessionId},
-          body:JSON.stringify({session:sessionId, goal:Number(chickenGoal)||10000, prize:Number(chickenPrize)||100})
-        });
-        const d=await r.json();
-        if(!r.ok){setChickenRaceMsg(d.error||'Error');}
-        else{setChickenRaceMsg(`Race started! Goal: ${d.goal.toLocaleString('en-US')} coins, Prize: ${d.prize.toLocaleString('en-US')} coins`);loadChickenRace();}
-      }catch{setChickenRaceMsg('Connection error');}
-      setChickenRaceLoading(false);
     }
 
     async function startKrush(){
@@ -4245,35 +4010,6 @@ function fmtDate(iso) {
           {krushMsg&&<div style={{fontSize:12,color:'#9b5cff',marginTop:10}}>{krushMsg}</div>}
         </div>
 
-        <div style={{background:'var(--s1)',border:'1px solid rgba(242,169,59,.3)',borderRadius:12,padding:'16px 20px',marginBottom:24}} className="f1">
-          <div style={{fontSize:13,color:'var(--mu)',marginBottom:12,lineHeight:1.5}}>
-            Chicken.gg wager race - first referral to hit the goal wins a prize (fulfilled manually). Starting it resets everyone's progress and clears the current winner.
-          </div>
-          {chickenRace && chickenRace.winner ? (
-            <div style={{fontSize:13,color:'#f2a93b',marginBottom:12}}>
-              Won by {chickenRace.winner.username} at {Number(chickenRace.winner.wager).toLocaleString('en-US')} coins (goal was {chickenRace.goal.toLocaleString('en-US')}, prize was {chickenRace.prize.toLocaleString('en-US')} coins)
-            </div>
-          ) : chickenRace ? (
-            <div style={{fontSize:13,color:'var(--mu)',marginBottom:12}}>Active - goal: {chickenRace.goal.toLocaleString('en-US')} coins, prize: {chickenRace.prize.toLocaleString('en-US')} coins, no winner yet.</div>
-          ) : (
-            <div style={{fontSize:13,color:'var(--mu)',marginBottom:12}}>Loading...</div>
-          )}
-          <div style={{display:'flex',gap:10,alignItems:'flex-end',flexWrap:'wrap'}}>
-            <div style={{display:'flex',flexDirection:'column',gap:6}}>
-              <label style={{fontSize:11,color:'var(--mu)',letterSpacing:'.1em',textTransform:'uppercase'}}>Wager Goal (Coins)</label>
-              <input className="search-bar" style={{marginBottom:0,width:160}} type="number" value={chickenGoal} onChange={e=>setChickenGoal(e.target.value)}/>
-            </div>
-            <div style={{display:'flex',flexDirection:'column',gap:6}}>
-              <label style={{fontSize:11,color:'var(--mu)',letterSpacing:'.1em',textTransform:'uppercase'}}>Prize (Coins)</label>
-              <input className="search-bar" style={{marginBottom:0,width:160}} type="number" value={chickenPrize} onChange={e=>setChickenPrize(e.target.value)}/>
-            </div>
-            <button onClick={startChickenRace} disabled={chickenRaceLoading} style={{padding:'10px 24px',borderRadius:8,border:'none',background:'#f2a93b',color:'#1a1100',cursor:'pointer',fontSize:13,fontWeight:600,letterSpacing:'.06em',textTransform:'uppercase',opacity:chickenRaceLoading?0.4:1}}>
-              {chickenRaceLoading?'Starting...':(chickenRace&&chickenRace.winner?'Restart Race':'Start Race')}
-            </button>
-          </div>
-          {chickenRaceMsg&&<div style={{fontSize:12,color:'#f2a93b',marginTop:10}}>{chickenRaceMsg}</div>}
-        </div>
-
         <div style={{background:'var(--s1)',border:'1px solid rgba(245,158,11,.3)',borderRadius:12,padding:'16px 20px',marginBottom:24}} className="f1">
           <div style={{fontFamily:"'Barlow Condensed',sans-serif",fontSize:16,fontWeight:700,color:'#f59e0b',letterSpacing:'.06em',textTransform:'uppercase',marginBottom:8}}>CSGOWIN Wager Race</div>
           <div style={{fontSize:13,color:'var(--mu)',marginBottom:12,lineHeight:1.5}}>
@@ -4319,36 +4055,6 @@ function fmtDate(iso) {
           </div>
           {msg&&<div style={{fontSize:12,color:'#22c55e',marginTop:10}}>{msg}</div>}
           {err&&<div style={{fontSize:12,color:'var(--rd)',marginTop:10}}>{err}</div>}
-        </div>
-
-        <div style={{background:'var(--s1)',border:'1px solid rgba(242,169,59,.3)',borderRadius:12,padding:'16px 20px',marginBottom:24}} className="f1">
-          <div style={{fontSize:13,color:'var(--mu)',marginBottom:12,lineHeight:1.5}}>
-            Snapshot the current Chicken.gg leaderboard to archive it. This saves the live data from the API as a previous leaderboard entry visible via the "Previous Leaderboards" button on the Chicken tab.
-          </div>
-          <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'flex-end'}}>
-            <div style={{display:'flex',flexDirection:'column',gap:6}}>
-              <label style={{fontSize:11,color:'var(--mu)',letterSpacing:'.1em',textTransform:'uppercase'}}>Label (optional)</label>
-              <input className="search-bar" style={{marginBottom:0,width:260}} placeholder="e.g. July 2026 Leaderboard" value={chickenLabel} onChange={e=>setChickenLabel(e.target.value)} autoComplete="nope"/>
-            </div>
-            <button onClick={async()=>{
-              setChickenSnapLoading(true);setChickenSnapMsg('');setChickenSnapErr('');
-              try{
-                const r=await fetch(`/admin/chicken/lb-snapshot?session=${sessionId}`,{
-                  method:'POST',
-                  headers:{'Content-Type':'application/json','x-session-id':sessionId},
-                  body:JSON.stringify({label:chickenLabel.trim()||undefined,session:sessionId})
-                });
-                const d=await r.json();
-                if(!r.ok){setChickenSnapErr(d.error||'Error');}
-                else{setChickenSnapMsg(`Saved "${d.entry.label}" - ${d.entry.totalUsers} players`);setChickenLabel('');}
-              }catch{setChickenSnapErr('Connection error');}
-              setChickenSnapLoading(false);
-            }} disabled={chickenSnapLoading} style={{padding:'10px 24px',borderRadius:8,border:'none',background:'#f2a93b',color:'#1a1100',cursor:'pointer',fontSize:13,fontWeight:600,letterSpacing:'.06em',textTransform:'uppercase',opacity:chickenSnapLoading?0.4:1}}>
-              {chickenSnapLoading?'Saving...':'Save Chicken Leaderboard'}
-            </button>
-          </div>
-          {chickenSnapMsg&&<div style={{fontSize:12,color:'#f2a93b',marginTop:10}}>{chickenSnapMsg}</div>}
-          {chickenSnapErr&&<div style={{fontSize:12,color:'var(--rd)',marginTop:10}}>{chickenSnapErr}</div>}
         </div>
 
         <div className="table-wrap f2">
@@ -4615,7 +4321,7 @@ function fmt(s){return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;}
     const [keyword,setKeyword]=React.useState('');
     const [prize,setPrize]=React.useState('');
     const [starting,setStarting]=React.useState(false);
-    const [platform,setPlatform]=React.useState('Chicken');
+    const [platform,setPlatform]=React.useState('Gamba');
     const [timerMins,setTimerMins]=React.useState(1);
     const [timerSecs,setTimerSecs]=React.useState(0);
     const [useTimer,setUseTimer]=React.useState(false);
@@ -4798,7 +4504,7 @@ function fmt(s){return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;}
               <div className="form-group">
                 <label className="lbl">Platform</label>
                 <select className="inp-sm" value={platform} onChange={e=>setPlatform(e.target.value)} style={{cursor:'pointer'}}>
-                  <option>Chicken</option>
+                  <option>CS2Skin</option>
                   <option>Gamba</option>
                   <option>Other</option>
                 </select>
@@ -5382,14 +5088,12 @@ function RewardsPage() {
       ],
     },
     {
-      logo: '/assets/chicken.png', color: '#f2a93b',
-      prize: '375', raceType: 'WEEKLY WAGER RACE', coinIcon: '/assets/coin.png',
-      signupHref: 'https://chicken.gg?ref=niksi',
-      discordHref: 'https://discord.com/invite/Gnyv25SHg7',
+      logo: '/assets/cs2skin.png', color: '#7c3aed',
+      prize: 'SOON', raceType: 'LEADERBOARD COMING SOON',
+      signupHref: 'https://cs2skin.com/r/NIKSI',
       perks: [
-        '0.5% Wagerback on every bet',
-        'Up to 15% Lossback',
-        '375 coins weekly leaderboard race',
+        'Sign up with code NIKSI',
+        'Leaderboard coming soon',
       ],
     },
     {
