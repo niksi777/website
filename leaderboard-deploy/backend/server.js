@@ -1855,7 +1855,6 @@ app.get('/stream-overlay', (req, res) => res.sendFile(path.join(__dirname, '../f
 app.get('/stream-overlay-betfury', (req, res) => res.sendFile(path.join(__dirname, '../frontend/stream-overlay-betfury.html')));
 app.get('/stream-overlay-gamba', (req, res) => res.sendFile(path.join(__dirname, '../frontend/stream-overlay-gamba.html')));
 app.get('/stream-overlay-gamba-hunt', (req, res) => res.sendFile(path.join(__dirname, '../frontend/stream-overlay-gamba-hunt.html')));
-app.get('/stream-overlay-chicken', (req, res) => res.sendFile(path.join(__dirname, '../frontend/stream-overlay-chicken.html')));
 app.get('/stream-overlay-csgowin', (req, res) => res.sendFile(path.join(__dirname, '../frontend/stream-overlay-csgowin.html')));
 app.get('/stream-bg', (req, res) => res.sendFile(path.join(__dirname, '../frontend/stream-bg.html')));
 app.get('/stream-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/stream-banner.html')));
@@ -1864,17 +1863,14 @@ app.get('/gamba-banner', (req, res) => res.sendFile(path.join(__dirname, '../fro
 app.get('/gamba-banner-hunt', (req, res) => res.sendFile(path.join(__dirname, '../frontend/gamba-banner-hunt.html')));
 app.get('/csgowin-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/csgowin-banner.html')));
 app.get('/promo-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/promo-banner.html')));
-app.get('/chicken-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/chicken-banner.html')));
 app.get("/xmas-banner", (req, res) => res.sendFile(path.join(__dirname, "../frontend/xmas-banner.html")));
 app.get("/xmas-banner-tall", (req, res) => res.sendFile(path.join(__dirname, "../frontend/xmas-banner-tall.html")));
 app.get("/xmas-overlay", (req, res) => res.sendFile(path.join(__dirname, "../frontend/xmas-overlay.html")));
 app.get("/cs2skin-banner", (req, res) => res.sendFile(path.join(__dirname, "../frontend/cs2skin-banner.html")));
 app.get("/cs2skin-overlay", (req, res) => res.sendFile(path.join(__dirname, "../frontend/cs2skin-overlay.html")));
-app.get('/chicken-weekly-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/chicken-weekly-banner.html')));
 app.get('/gamba-weekly-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/gamba-weekly-banner.html')));
 app.get('/krush-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/krush-banner.html')));
 app.get('/betfury-banner', (req, res) => res.sendFile(path.join(__dirname, '../frontend/betfury-banner.html')));
-app.get('/cashout-promo', (req, res) => res.sendFile(path.join(__dirname, '../frontend/cashout-promo.html')));
 app.get('/spotify-overlay', (req, res) => res.sendFile(path.join(__dirname, '../frontend/spotify-overlay.html')));
 
 // ── Spotify Now Playing ──────────────────────────────────────────────────────
