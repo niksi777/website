@@ -1952,8 +1952,8 @@ function GambaLeaderboard() {
   const podiumOrder = top3.length >= 3 ? [top3[1], top3[0], top3[2]] : top3;
 
   return (
-    <LbCardContent endedNote={gNote} endDate={gambaMeta && gambaMeta.endDate} signupUrl="https://gamba.com?c=niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#22c55e'}}>$</span>{Math.round(gambaMeta?.prizePool||500).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl={gEnded ? "WAGER RACE" : "WEEKLY WAGER RACE"} histBtn={
-      <a href="https://gamba.com/promotions/exclusive-leaderboards/22542" target="_blank" rel="noreferrer" className="lb-meta-btn lb-meta-btn-sec">VIEW ON GAMBA</a>
+    <LbCardContent endDate={gambaMeta && gambaMeta.endDate} signupUrl="https://gamba.com?c=niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#22c55e'}}>$</span>{Math.round(gambaMeta?.prizePool||500).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl={gEnded ? "WAGER RACE" : "WEEKLY WAGER RACE"} histBtn={
+      null /* the VIEW ON GAMBA button (race 22542) was taken out 2026-12-29 at the owner s request */
     } podium={<LbPodium rows={top3} prizeField="reward" wagerField="wager" currency={{type:'usd'}}/>}>
       {(rest.length > 0 || !top3.length) && <NewLbRows rows={rest} prizeField="reward" wagerField="wager" currency={{type:'usd'}}/>}
     </LbCardContent>
