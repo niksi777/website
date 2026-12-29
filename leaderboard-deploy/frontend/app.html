@@ -1939,13 +1939,21 @@ function GambaLeaderboard() {
 
   if (players === null) return <div className="loading">Loading...</div>;
 
+  // a race that is over shows its dates in place of the timer, so an old race is never taken for a running one
+  const gEnded = !!(gambaMeta && gambaMeta.endDate && Date.now() > new Date(gambaMeta.endDate).getTime());
+  const gDay = d => new Date(d).toLocaleDateString('en-GB', {day:'numeric', month:'short', timeZone:'UTC'}).toUpperCase();
+  const gNote = gEnded ? <div style={{textAlign:'center',fontFamily:"'Barlow Condensed',sans-serif",fontWeight:800,letterSpacing:'.14em',lineHeight:1.3}}>
+    <div style={{fontSize:'1.15rem',color:'#fff'}}>FINAL RESULTS</div>
+    <div style={{fontSize:'.85rem',color:'var(--mu)'}}>{gambaMeta.startDate ? gDay(gambaMeta.startDate) + ' - ' : 'ENDED '}{gDay(gambaMeta.endDate)} {new Date(gambaMeta.endDate).getUTCFullYear()}</div>
+  </div> : null;
+
   const top3 = players.slice(0, 3);
   const rest = players.slice(3);
   const podiumOrder = top3.length >= 3 ? [top3[1], top3[0], top3[2]] : top3;
 
   return (
-    <LbCardContent endDate={gambaMeta && gambaMeta.endDate} signupUrl="https://gamba.com?c=niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#22c55e'}}>$</span>{Math.round(gambaMeta?.prizePool||500).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="WEEKLY WAGER RACE" histBtn={
-      <a href="https://gamba.com/promotions/exclusive-leaderboards/30924" target="_blank" rel="noreferrer" className="lb-meta-btn lb-meta-btn-sec">VIEW ON GAMBA</a>
+    <LbCardContent endedNote={gNote} endDate={gambaMeta && gambaMeta.endDate} signupUrl="https://gamba.com?c=niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#22c55e'}}>$</span>{Math.round(gambaMeta?.prizePool||500).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl={gEnded ? "WAGER RACE" : "WEEKLY WAGER RACE"} histBtn={
+      <a href="https://gamba.com/promotions/exclusive-leaderboards/22542" target="_blank" rel="noreferrer" className="lb-meta-btn lb-meta-btn-sec">VIEW ON GAMBA</a>
     } podium={<LbPodium rows={top3} prizeField="reward" wagerField="wager" currency={{type:'usd'}}/>}>
       {(rest.length > 0 || !top3.length) && <NewLbRows rows={rest} prizeField="reward" wagerField="wager" currency={{type:'usd'}}/>}
     </LbCardContent>

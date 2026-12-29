@@ -95,7 +95,7 @@ async function updateAcebet() {
 let gambaMeta = { endDate: null, prizePool: null };
 async function updateLeaderboard() {
   try {
-    const raceId = 30924;
+    const raceId = 22542; // 28 Sep - 13 Oct 2026, picked by the owner 2026-12-29 to be shown as final results
 
     const response = await fetch(`https://gamba.com/promotions/exclusive-leaderboards/${raceId}.json`, {
       headers: { "Accept": "application/json" },
@@ -106,6 +106,7 @@ async function updateLeaderboard() {
 
     const race = json.race;
     gambaMeta.endDate = race.end_date ? race.end_date.replace(' ', 'T') + 'Z' : null;
+    gambaMeta.startDate = race.start_date ? race.start_date.replace(' ', 'T') + 'Z' : null;
     gambaMeta.prizePool = race.prize_pool || null;
     const competitors = json.leaderboard;
     const prizes = race.prize_distribution || [];
