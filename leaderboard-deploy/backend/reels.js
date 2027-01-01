@@ -10,9 +10,10 @@ const path = require('path');
 const API = 'https://cryptox-crm.up.railway.app/api/v1/creator-api/wager';
 const PERIOD_PATH = process.env.REELS_PERIOD_PATH || path.join(__dirname, '../../reels-period.json');
 const POLL_MS = 5 * 60 * 1000;
-const POOL = 1000;
-// chosen by the owner 2026-12-01: places 6 to 10 still pay something worth playing for
-const PRIZES = [500, 210, 100, 65, 50, 25, 20, 15, 10, 5];
+const POOL = 1250;
+// race 3 (28 Dec 2026 - 16 Jan 2027): the owner asked for $1,250 over 8 places with half to first place;
+// the split below the first place is a proposal he can change. Earlier races: 500, 210, 100, 65, 50, 25, 20, 15, 10, 5.
+const PRIZES = [625, 250, 125, 90, 65, 45, 30, 20];
 const PLACES = PRIZES.length;
 if (PRIZES.reduce((s, p) => s + p, 0) !== POOL) throw new Error('Reels prizes do not add up to the pool');
 
