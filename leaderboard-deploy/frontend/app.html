@@ -4793,7 +4793,7 @@ function XmasBanner({ link }) {
   const body = (<>
         <div className="xc-banner-main">
           <div className="xc-collab"><img src="/assets/niksi.png" alt=""/><span>NIKSI</span><i>X</i><img className="xc-reels" src="/assets/reels.png" alt="REELS"/></div>
-          <h1 className="xc-title">30 DAYS <span>30 DOORS</span></h1>
+          <h1 className="xc-title">30 DAYS <span>OF GIVEAWAYS</span></h1>
           <p className="xc-lead"><strong>Every $50 you deposit on Reels = 1 ticket. Unlimited tickets.</strong><br/>Send a screenshot of your deposit in my Discord to get your tickets. A new door opens live on stream every day, January 2 to 31.</p>
           {link && <span className="xc-cta">OPEN THE CALENDAR</span>}
         </div>
@@ -4929,7 +4929,7 @@ function CalendarPage() {
     catch (e) { setMsg(e.message); }
     setBusy(false);
   }
-  if (!st) return <div className="wrap"><div className="xc-head"><div className="xc-collab"><img src="/assets/niksi.png" alt=""/><span>NIKSI</span><i>X</i><img className="xc-reels" src="/assets/reels.png" alt="REELS"/></div><h1 className="xc-title">30 DAYS <span>30 DOORS</span></h1></div></div>;
+  if (!st) return <div className="wrap"><div className="xc-head"><div className="xc-collab"><img src="/assets/niksi.png" alt=""/><span>NIKSI</span><i>X</i><img className="xc-reels" src="/assets/reels.png" alt="REELS"/></div><h1 className="xc-title">30 DAYS <span>OF GIVEAWAYS</span></h1></div></div>;
   const today = st.today;
   const label = (d) => (d.count > 1 ? d.count + ' x ' : '') + d.prize;
   const opened = st.days.filter(d => d.opened);
