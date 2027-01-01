@@ -1491,6 +1491,9 @@ function HeroCarousel() {
       {rgb:'83,252,24', color:'#53fc18', base:[6,14,3], tag:'Live', title:'WATCH LIVE', line:'ON KICK.COM', desc:'Bonus hunts and live casino on Kick',
         cta:'WATCH NOW', href:'https://kick.com/niksi777', ext:true, kick:true, btnText:'#06210a'},
     ];
+    // Cold.gg: CS2 case site, partner since 2027-01-01
+    SLIDES.splice(1, 0, {rgb:'54,134,255', color:'#3686ff', base:[5,9,20], tag:'New Partner', title:'COLD.GG', line:'CS2 CASE OPENING', desc:'Sign up with code NIKSI',
+        cta:'SIGN UP', href:'https://cold.gg/r/NIKSI', ext:true, logo:'/assets/cold-icon.svg'});
     if (window.SHOW_CS2SKIN) SLIDES.push(
       {rgb:'124,58,237', color:'#a78bfa', base:[9,6,18], tag:'New Partner', title:'CS2SKIN', line:'LEADERBOARD COMING SOON', desc:'Sign up with code NIKSI',
         cta:'SIGN UP', href:'https://cs2skin.com/r/NIKSI', ext:true, logo:'/assets/cs2skin.png'});
@@ -1645,6 +1648,13 @@ function HeroCarousel() {
         bigImg:'/assets/reels.png',
         signupHref:'https://amb.reels.io/niksi', signupExt:true,
         noCode:true,
+      },
+      {
+        logo:'/assets/cold.svg', color:'#3686ff', isNew:true,
+        title:'CS2 CASE', subtitle:'OPENING',
+        perks:['SIGN UP THROUGH MY LINK'],
+        bigImg:'/assets/cold.svg',
+        signupHref:'https://cold.gg/r/NIKSI', signupExt:true,
       },
       {
         logo:'/assets/gamba2.png', color:'#22c55e',
@@ -5104,6 +5114,15 @@ function RewardsPage() {
       perks: [
         'Sign up with code NIKSI',
         'Leaderboard coming soon',
+      ],
+    },
+    {
+      logo: '/assets/cold.svg', color: '#3686ff',
+      prize: 'NEW', raceType: 'CS2 CASE OPENING',
+      signupHref: 'https://cold.gg/r/NIKSI',
+      perks: [
+        'Sign up with code NIKSI',
+        'Cases, Battles, Double and Upgrader',
       ],
     },
     {
