@@ -197,6 +197,27 @@
     .lb-meta-btn{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.9rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;padding:8px 16px;border-radius:8px;white-space:nowrap;transition:opacity .15s,transform .1s;display:flex;align-items:center;gap:6px;cursor:pointer;border:none}
     .lb-meta-btn:hover{opacity:.85;transform:translateY(-1px)}
     .lb-meta-btn-signup{background:linear-gradient(90deg,#1a56e8,#4d9aff);color:#fff;font-size:.95rem}
+    @keyframes lbhfade{from{opacity:0}to{opacity:1}}
+    .lbh-overlay{position:fixed;inset:0;z-index:500;background:rgba(2,4,12,.8);display:flex;align-items:flex-start;justify-content:center;padding:70px 14px 24px;overflow-y:auto;animation:lbhfade .2s ease;scrollbar-width:none}
+    .lbh-overlay::-webkit-scrollbar{display:none}
+    .lbh-box{width:100%;max-width:620px;background:#0b1228;border:1px solid rgba(61,142,255,.22);border-radius:16px;padding:26px 22px 22px;text-align:center}
+    .lbh-title{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#fff;margin-bottom:14px}
+    .lbh-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px}
+    .lbh-tab{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:7px 16px;border-radius:8px;border:1px solid rgba(61,142,255,.2);background:rgba(61,142,255,.06);color:rgba(255,255,255,.55);cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+    .lbh-tab:hover{color:#fff}
+    .lbh-tab.active{background:rgba(61,142,255,.18);border-color:rgba(61,142,255,.55);color:#fff}
+    .lbh-pool{font-family:'Barlow Condensed',sans-serif;font-size:44px;font-weight:800;line-height:1;color:#fff;margin-bottom:4px}
+    .lbh-sub{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-bottom:16px}
+    .lbh-table{border:1px solid rgba(61,142,255,.14);border-radius:12px;overflow:hidden;margin-bottom:18px}
+    .lbh-row{display:grid;grid-template-columns:44px 1fr 1fr 80px;align-items:center;padding:10px 12px;background:rgba(61,142,255,.04);border-bottom:1px solid rgba(61,142,255,.1);font-size:14px;color:#fff;text-align:center}
+    .lbh-row:last-child{border-bottom:none}
+    .lbh-row.head{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+    .lbh-row b{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;color:rgba(255,255,255,.5)}
+    .lbh-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+    .lbh-row .wg{color:rgba(255,255,255,.65);font-variant-numeric:tabular-nums}
+    .lbh-row .pz{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700}
+    .lbh-empty{padding:26px 0;font-size:14px;color:rgba(255,255,255,.5)}
+    .lbh-close{margin:0 auto}
     .lb-meta-btn-sec{background:rgba(61,142,255,.06);color:var(--tx);border:1px solid rgba(61,142,255,.2)}
     .lb-meta-btn-sec:hover{color:#fff;border-color:var(--ac);background:rgba(61,142,255,.14);opacity:1;transform:translateY(-1px)}
     .lb-meta-btns{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
@@ -1980,8 +2001,55 @@ function GambaLeaderboard() {
   );
 }
 
+// Pop-up with the finished races of a board: one tab per race, newest first. Closes on Close, Escape or a click outside.
+function PreviousLeaderboards({ url, onClose }) {
+  const [list, setList] = React.useState(null);
+  const [pick, setPick] = React.useState(0);
+  React.useEffect(() => {
+    fetch(url).then(r => r.json()).then(d => setList(Array.isArray(d) ? d : [])).catch(() => setList([]));
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const day = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/Copenhagen' });
+  const span = (r) => day(r.start) + ' - ' + day(r.end) + ' ' + new Date(r.end).getFullYear();
+  const money = (v, cents) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+  const r = list && list[pick];
+  return (
+    <div className="lbh-overlay" onClick={onClose}>
+      <div className="lbh-box" onClick={e => e.stopPropagation()}>
+        <div className="lbh-title">Previous Leaderboards</div>
+        {list === null && <div className="lbh-empty">Loading...</div>}
+        {list && list.length === 0 && <div className="lbh-empty">No finished leaderboards yet.</div>}
+        {list && list.length > 1 && (
+          <div className="lbh-tabs">
+            {list.map((x, i) => <button key={x.start} className={'lbh-tab' + (i === pick ? ' active' : '')} onClick={() => setPick(i)}>{span(x)}</button>)}
+          </div>
+        )}
+        {r && (<>
+          <div className="lbh-pool">${money(r.pool)}</div>
+          <div className="lbh-sub">Final results · {span(r)}</div>
+          <div className="lbh-table">
+            <div className="lbh-row head"><span>#</span><span>Username</span><span>Wagered</span><span>Prize</span></div>
+            {r.players.map((p, i) => (
+              <div key={i} className="lbh-row">
+                <b>{p.position || i + 1}</b>
+                <span className="nm">{p.username}</span>
+                <span className="wg">${money(p.wager, true)}</span>
+                <span className="pz">{p.prize > 0 ? '$' + money(p.prize) : '-'}</span>
+              </div>
+            ))}
+          </div>
+        </>)}
+        <button className="lb-meta-btn lb-meta-btn-sec lbh-close" onClick={onClose}>CLOSE</button>
+      </div>
+    </div>
+  );
+}
+
 // Reels gives no player names, only an id, so the rows show the start of that id.
 function ReelsLeaderboard() {
+  const [showPrev, setShowPrev] = React.useState(false);
   const [rows, setRows] = React.useState(null);
   const [meta, setMeta] = React.useState(null);
   React.useEffect(() => {
@@ -1994,7 +2062,7 @@ function ReelsLeaderboard() {
   const displayRows = prizes.map((amt, i) => ({ ...(rows.find(r => r.position === i + 1)
     || { position: i + 1, username: 'No active player yet', wager: 0, prize: amt, placeholder: true }), avatar: medalLogo[i] || null }));
   return (
-    <LbCardContent endDate={meta && meta.end} signupUrl="https://amb.reels.io/niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#fff'}}>$</span>{Math.round((meta && meta.totalPool) || 1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE" podium={<LbPodium rows={displayRows.slice(0, 3)} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#fff'}}/>}>
+    <LbCardContent endDate={meta && meta.end} signupUrl="https://amb.reels.io/niksi" btnLabel="SIGN UP" histBtn={<><button className="lb-meta-btn lb-meta-btn-sec" onClick={() => setShowPrev(true)}>PREVIOUS LEADERBOARDS</button>{showPrev && <PreviousLeaderboards url="/reels-history" onClose={() => setShowPrev(false)}/>}</>} prizeAmt={<><span style={{color:'#fff'}}>$</span>{Math.round((meta && meta.totalPool) || 1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE" podium={<LbPodium rows={displayRows.slice(0, 3)} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#fff'}}/>}>
       <NewLbRows rows={displayRows.slice(3)} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#fff'}}/>
     </LbCardContent>
   );
