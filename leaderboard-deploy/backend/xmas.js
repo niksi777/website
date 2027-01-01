@@ -1,23 +1,23 @@
-// Christmas calendar: 24 doors, a prize a day, winners drawn on a wheel where every ticket has its own place.
-// The places and the winners come from a provably fair seed (see "provably fair" below).
-// Tickets come from Reels deposits ($50 = 1 ticket) that the owner confirms in a Discord ticket (ticket-bot/xmas.js).
+// Niksi X Reels calendar (January 2027): 30 doors, a prize a day, winners drawn on a wheel where every ticket has
+// its own place. It is the Christmas calendar of December 2026 run again, which is why the routes and the files
+// are still called xmas. The places and the winners come from a provably fair seed (see "provably fair" below).
+// Tickets come from Reels deposits that the owner confirms in a Discord ticket (ticket-bot/xmas.js):
+// $50 = 1 ticket, bigger single deposits give extra tickets, and every third day in a row is doubled (see ticketsFor).
+// The December calendar is kept untouched in xmas-calendar.json.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const DATA_PATH = path.join(__dirname, '../../xmas-calendar.json');
+const DATA_PATH = path.join(__dirname, '../../niksi-x-reels-calendar.json');
 const BOT_URL = 'http://127.0.0.1:3003';
-const YEAR = 2026;
+const START = '2027-01-02'; // door 1, Danish date
+const DAYS = 30;
 const TOTAL_POOL = 1500;
 const MAX_WINNERS = 10;
 const SPIN_SECONDS = 7;
-// [winners, dollars each, prize]: spread out on purpose so big and small doors alternate; door 24 is the biggest; sums to 1500
-const DEFAULT_DAYS = [
-  [1, 50, 'Tip'], [6, 5, 'Tip'], [1, 40, 'Bonus Buy'], [2, 15, 'Tip'], [1, 80, 'Bonus Buy'], [5, 5, 'Tip'],
-  [2, 20, 'Bonus Buy'], [6, 10, 'Tip'], [1, 20, 'Bonus Buy'], [1, 75, 'Tip'], [3, 10, 'Tip'], [1, 60, 'Bonus Buy'],
-  [5, 30, 'Tip'], [1, 40, 'Bonus Buy'], [3, 15, 'Tip'], [3, 20, 'Bonus Buy'], [1, 40, 'Tip'], [5, 10, 'Tip'],
-  [1, 60, 'Bonus Buy'], [3, 15, 'Tip'], [4, 20, 'Tip'], [2, 20, 'Bonus Buy'], [5, 10, 'Tip'], [2, 150, 'Tip'],
-];
+// [winners, dollars each, prize]: $40 a day, $75 on every seventh day and $200 behind the last door; sums to 1500.
+// The owner can change any closed door on the admin page.
+const DEFAULT_DAYS = Array.from({ length: DAYS }, (_, i) => [1, i + 1 === DAYS ? 200 : (i + 1) % 7 === 0 ? 75 : 40, 'Tip']);
 
 function defaults() {
   const days = {};
@@ -39,14 +39,42 @@ let data = load();
 })();
 function save() { fs.writeFileSync(DATA_PATH, JSON.stringify(data, null, 2)); }
 
-// the day of December in Denmark; 0 before the calendar starts, 25 once it is over
+// dates are plain Danish calendar days, handled as UTC midnights so a day is always 24 hours
+const DAY_MS = 86400000;
+const dayMs = (date) => Date.parse(date + 'T00:00:00Z');
+const danishDate = (at) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at || Date.now()));
+const dateOfDoor = (day) => new Date(dayMs(START) + (day - 1) * DAY_MS).toISOString().slice(0, 10);
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const longDate = (date) => MONTHS[Number(date.slice(5, 7)) - 1] + ' ' + Number(date.slice(8, 10));
+const shortDate = (date) => MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3).toUpperCase() + ' ' + Number(date.slice(8, 10));
+// the door of today in Denmark; 0 before the calendar starts, DAYS + 1 once it is over
 function todayDay() {
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
-  const get = (t) => Number(p.find(x => x.type === t).value);
-  const y = get('year'), m = get('month'), d = get('day');
-  if (y < YEAR || (y === YEAR && m < 12)) return 0;
-  if (y > YEAR || d > 24) return 25;
-  return d;
+  const n = Math.round((dayMs(danishDate()) - dayMs(START)) / DAY_MS) + 1;
+  return n < 1 ? 0 : n > DAYS ? DAYS + 1 : n;
+}
+
+// ---- tickets for a deposit ----
+// $50 = 1 ticket. One deposit of $250 gives 6, $500 gives 13 and $1,000 gives 28 (the bonus repeats for every full $1,000).
+const DEPOSIT_PER_TICKET = 50;
+function baseTickets(amount) {
+  const a = Math.max(0, Number(amount) || 0);
+  const rest = a % 1000;
+  return Math.floor(a / DEPOSIT_PER_TICKET) + 8 * Math.floor(a / 1000) + (rest >= 500 ? 3 : rest >= 250 ? 1 : 0);
+}
+// how many days in a row, ending on 'date', this member has an approved deposit (with 'date' itself counted)
+function streakOn(entrant, date) {
+  const days = (entrant && entrant.depositDays) || {};
+  let run = 1;
+  for (let t = dayMs(date) - DAY_MS; days[new Date(t).toISOString().slice(0, 10)]; t -= DAY_MS) run++;
+  return run;
+}
+// every third day in a row (day 3, 6, 9 ...) gives double tickets for the deposits sent in that day
+function ticketsFor(entrant, amount, date) {
+  const base = baseTickets(amount);
+  const ok = /^\d{4}-\d{2}-\d{2}$/.test(String(date)) && dayMs(date) >= dayMs(START);
+  const streak = ok && base > 0 ? streakOn(entrant, date) : 0;
+  const doubled = streak > 0 && streak % 3 === 0;
+  return { base, streak, doubled, tickets: doubled ? base * 2 : base };
 }
 
 function entrantList() {
@@ -127,12 +155,13 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
     const days = Object.keys(data.days).map(Number).sort((a, b) => a - b).map(day => {
       const d = data.days[day];
       const show = d.opened || plan;
-      return { day, opened: !!d.opened, openedAt: d.openedAt || null, winners: (d.winners || []).map(w => ({ name: w.name })),
+      const date = dateOfDoor(day);
+      return { day, date, label: shortDate(date), long: longDate(date), opened: !!d.opened, openedAt: d.openedAt || null, winners: (d.winners || []).map(w => ({ name: w.name })),
         count: show ? d.count : null, amount: show ? d.amount : null, prize: show ? d.prize : null,
         hash: sha256(d.seed), proof: !!(d.opened && d.proof) };
     });
     res.json({
-      today: todayDay(), totalPool: TOTAL_POOL, days,
+      today: todayDay(), totalPool: TOTAL_POOL, start: START, doors: DAYS, firstDoor: longDate(START), lastDoor: longDate(dateOfDoor(DAYS)), days,
       planned: plan ? Object.values(data.days).reduce((s, d) => s + (Number(d.amount) || 0) * (Number(d.count) || 1), 0) : undefined,
       totalTickets: list.reduce((s, e) => s + e.tickets, 0),
       // who has tickets is private: only the owner gets the list
@@ -160,7 +189,7 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
   // ticket-bot: tickets confirmed in a Discord ticket
   app.post('/xmas/entries/add', (req, res) => {
     if (!fromBot(req)) return res.status(403).json({ error: 'Forbidden' });
-    const { discordId, name, reels, tickets, deposit } = req.body || {};
+    const { discordId, name, reels, tickets, deposit, day } = req.body || {};
     const n = Math.floor(Number(tickets));
     if (!discordId || !Number.isFinite(n) || n < 1 || n > 1000) return res.status(400).json({ error: 'Bad request' });
     const e = data.entrants[discordId] || { name: name || 'Unknown', reels: '', tickets: 0, deposit: 0 };
@@ -168,10 +197,22 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
     if (reels) e.reels = reels;
     e.tickets += n;
     e.deposit = (e.deposit || 0) + (Number(deposit) || 0);
+    // the day the deposit was sent in counts towards the streak
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(day)) && Number(deposit) >= DEPOSIT_PER_TICKET) {
+      e.depositDays = e.depositDays || {};
+      e.depositDays[day] = (e.depositDays[day] || 0) + Number(deposit);
+    }
     data.entrants[discordId] = e;
-    data.log.push({ at: Date.now(), type: 'add', discordId, name: e.name, tickets: n, deposit: Number(deposit) || 0 });
+    data.log.push({ at: Date.now(), type: 'add', discordId, name: e.name, tickets: n, deposit: Number(deposit) || 0, day: day || null });
     save();
     res.json({ ok: true, tickets: e.tickets });
+  });
+
+  // ticket-bot: how many tickets a deposit is worth for this member on that day (nothing is saved)
+  app.get('/xmas/quote', (req, res) => {
+    if (!fromBot(req)) return res.status(403).json({ error: 'Forbidden' });
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day)) ? String(req.query.day) : danishDate();
+    res.json(Object.assign({ day, today: danishDate(), started: dayMs(danishDate()) >= dayMs(START) }, ticketsFor(data.entrants[req.query.id], Number(req.query.amount), day)));
   });
 
   // ticket-bot: the whole list, for the owner's private channel
@@ -219,7 +260,7 @@ module.exports = function mountXmas(app, { sessions, isAdminUser }) {
     if (!admin(req)) return res.status(403).json({ error: 'Forbidden' });
     if (req.body.test) {
       let demo = entrantList();
-      if (!demo.length) demo = ['Rudolph', 'Frosty', 'Grinch', 'Elf', 'Santa', 'Snowman'].map((name, i) => ({ id: 'demo' + i, name, tickets: [8, 5, 3, 2, 1, 1][i] }));
+      if (!demo.length) demo = ['Ace', 'Bonus', 'Cherry', 'Diamond', 'Lucky', 'Seven'].map((name, i) => ({ id: 'demo' + i, name, tickets: [8, 5, 3, 2, 1, 1][i] }));
       // a test never shows what is behind the door: one winner and no prize, nothing saved or posted
       const td = data.days[Number(req.body.day)];
       const count = 1;

@@ -8,7 +8,9 @@
     /* Quiet stream overlay for Reels streams. Made for a 1920x1080 browser source placed on top of everything.
        Same windows as the Christmas overlay, so the OBS sources stay where they are: game 1483x834 at 16,16 (see-through),
        chat panel 393x1048 at 1515,16 (dark, put the chat on top of it). ?cam=1 adds a camera window (352x198 at 16,866),
-       ?guide paints the windows grey with their sizes. Sized from the width, so 16:9 at any size works. */
+       ?guide paints the windows grey with their sizes. Sized from the width, so 16:9 at any size works.
+       While the Niksi X Reels calendar runs, its banner sits in the bottom bar beside the sign-up link (numbers from
+       /xmas/state); ?cal=0 leaves it out. */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html { font-size: calc(100vw / 192); }
     html, body { width: 100vw; height: 56.25vw; overflow: hidden; background: transparent; }
@@ -43,6 +45,40 @@
       filter: drop-shadow(0 0 1.4rem rgba(214,124,224,.65)); animation: glint 7s ease-in-out infinite; }
     @keyframes glint { 0%, 70% { background-position: 100% 0; } 100% { background-position: 0 0; } }
 
+    /* the calendar banner in the bottom bar: graphite and white like the Niksi logo */
+    .cal { display: none; align-items: center; gap: 2.2rem; height: 15rem; padding: 0 2.6rem; border-radius: 1.4rem;
+      border: .1rem solid rgba(255,255,255,.28); background: linear-gradient(180deg, #30343c 0%, #191b20 100%); }
+    .hascal .cal { display: flex; }
+    .cal-name { display: flex; align-items: center; justify-content: center; gap: .9rem; font-size: 2.3rem; font-weight: 800; letter-spacing: .12em; line-height: 1; white-space: nowrap; }
+    .cal-name img { height: 2.9rem; width: auto; display: block; }
+    .cal-name img.n { border-radius: 50%; }
+    .cal-name i { font-style: normal; font-size: .75em; color: rgba(255,255,255,.55); }
+    .cal-mid { display: flex; flex-direction: column; align-items: center; gap: .9rem; }
+    .cal-line { font-size: 2.1rem; font-weight: 700; letter-spacing: .14em; line-height: 1; color: #fff; white-space: nowrap; }
+    .cal-door { font-size: 1.7rem; font-weight: 700; letter-spacing: .2em; line-height: 1; color: #9cc4ff; white-space: nowrap; }
+    .cal-pool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: 1.1rem 2rem 1rem; border-radius: 1rem; background: linear-gradient(160deg, #fff, #dfe6f2); color: #1d2026; }
+    .cal-pool b { font-size: 5.4rem; font-weight: 800; letter-spacing: .02em; line-height: .85; }
+    .cal-pool span { font-size: 1.35rem; font-weight: 800; letter-spacing: .2em; line-height: 1; color: #3a3f48; white-space: nowrap; }
+    .ready .bar > .cal { transition-delay: .35s; }
+    /* with the banner in the bar the sign-up side is drawn smaller so both fit */
+    .hascal .bar { gap: 3rem; }
+    .hascal .logo { height: 7rem; }
+    .hascal .div { height: 7rem; }
+    .hascal .big { font-size: 4.5rem; }
+    .hascal .kicker { font-size: 1.6rem; }
+    .hascal:not(.nocam) .bar { gap: 1.8rem; }
+    .hascal:not(.nocam) .logo { height: 4.6rem; }
+    .hascal:not(.nocam) .div { display: none; }
+    .hascal:not(.nocam) .big { font-size: 3.1rem; }
+    .hascal:not(.nocam) .kicker { font-size: 1.25rem; }
+    .hascal:not(.nocam) .cal { gap: 1.5rem; padding: 0 1.6rem; height: 14rem; }
+    .hascal:not(.nocam) .cal-name { font-size: 1.8rem; }
+    .hascal:not(.nocam) .cal-name img { height: 2.3rem; }
+    .hascal:not(.nocam) .cal-line { font-size: 1.6rem; }
+    .hascal:not(.nocam) .cal-door { font-size: 1.35rem; }
+    .hascal:not(.nocam) .cal-pool b { font-size: 4.2rem; }
+    .hascal:not(.nocam) .cal-pool span { font-size: 1.1rem; }
+
     /* side panel: dark and empty, made for the chat */
     .side { left: 151.5rem; top: 1.6rem; width: 39.3rem; height: 104.8rem; }
     .show-guide .side::after { content: "CHAT 393 x 1048"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -72,6 +108,14 @@
         <div class="kicker">SIGN UP AT</div>
         <div class="big">AMB.REELS.IO/NIKSI</div>
       </div>
+      <div class="cal">
+        <div class="cal-pool"><b id="cal-pool">$1,500</b><span>IN PRIZES</span></div>
+        <div class="cal-mid">
+          <div class="cal-name"><img class="n" src="/assets/niksi.png" alt=""/><span>NIKSI</span><i>X</i><img src="/assets/reels.png" alt="REELS"/><span>CALENDAR</span></div>
+          <div class="cal-line">EVERY $50 DEPOSIT = 1 TICKET</div>
+          <div class="cal-door" id="cal-door">30 DOORS IN 30 DAYS</div>
+        </div>
+      </div>
     </div>
 
     <div class="panel side"></div>
@@ -96,6 +140,19 @@
     document.getElementById('frames').innerHTML = wins.map(function (w) {
       return '<path d="' + rr(w[0] - 2, w[1] - 2, w[2] + 4, w[3] + 4, 16) + '" stroke="url(#frame)" stroke-width="4"/>';
     }).join('');
+    // the calendar banner: shown from now until the last door, with today's door number
+    function loadCal() {
+      fetch('/xmas/state').then(function (r) { return r.json(); }).then(function (st) {
+        var on = st && st.doors && st.today <= st.doors;
+        ov.classList.toggle('hascal', !!on);
+        if (!on) return;
+        document.getElementById('cal-pool').textContent = '$' + Number(st.totalPool).toLocaleString('en-US');
+        var d = st.days.filter(function (x) { return x.day === st.today; })[0];
+        document.getElementById('cal-door').textContent = st.today === 0 ? 'FIRST DOOR ' + String(st.firstDoor).toUpperCase()
+          : d && d.opened ? 'DOOR ' + st.today + ' OF ' + st.doors + ' IS OPEN' : 'DOOR ' + st.today + ' OF ' + st.doors + ' OPENS TODAY';
+      }).catch(function () {});
+    }
+    if (qs.get('cal') !== '0') { loadCal(); setInterval(loadCal, 60000); }
     ov.classList.add('ready');
   </script>
 </body>
