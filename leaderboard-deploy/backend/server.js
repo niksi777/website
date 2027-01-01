@@ -2207,6 +2207,7 @@ app.get('/auth/discord/callback', async (req, res) => {
 // Christmas calendar (doors, tickets, wheel)
 require('./xmas')(app, { sessions, isAdminUser });
 require('./reels')(app);
+require('./cold')(app);
 
 // SPA catch-all: serve app.html for known SPA routes; for everything else try <path>.html first
 const SPA_ROUTES = new Set(['/', '/leaderboards', '/store', '/cases', '/rewards', '/settings', '/admin', '/predictions', '/calendar']);

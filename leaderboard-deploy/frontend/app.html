@@ -1654,6 +1654,7 @@ function HeroCarousel() {
         title:'CS2 CASE', subtitle:'OPENING',
         perks:['SIGN UP THROUGH MY LINK'],
         bigImg:'/assets/cold.svg',
+        lbHref:'/leaderboards?tab=cold',
         signupHref:'https://cold.gg/r/NIKSI', signupExt:true,
       },
       {
@@ -1849,7 +1850,7 @@ function NewLbRows({ rows, prizeField, wagerField, currency }) {
       <div key={e.id||e.position||i} className={rowCls} style={e.placeholder?{opacity:.45}:undefined}>
         <div>{badge}</div>
         <div className="lb-ucell"><NewAvatar src={e.avatar} name={name} medalCls={mc}/><span className="lb-uname">{name}</span></div>
-        <div className="lb-wag">{fmtVal(e[wagerField], forceInt)}</div>
+        <div className="lb-wag">{currency.wagerPlain ? Math.round(Number(e[wagerField] || 0)).toLocaleString('en-US') : fmtVal(e[wagerField], forceInt)}</div>
         <div className="lb-prz">{fmtVal(e[prizeField], forceInt)}</div>
       </div>
     );
@@ -1875,7 +1876,7 @@ function LbPodium({ rows, prizeField, wagerField, currency }) {
             <span className={'lb-rbadge lbp-badge ' + (LB_BADGE_CLS[rank - 1] || '')}>{rank}</span>
             <div className="lbp-av"><NewAvatar src={e.avatar} name={name}/></div>
             <div className="lbp-name">{name}</div>
-            <div className="lbp-stat"><div className="lbp-lbl">WAGERED</div><div className="lbp-wag">{sign}{fmt(e[wagerField], !coin)}</div></div>
+            <div className="lbp-stat"><div className="lbp-lbl">{currency.wagerLbl || 'WAGERED'}</div><div className="lbp-wag">{currency.wagerPlain ? null : sign}{fmt(e[wagerField], !coin)}</div></div>
             <div className="lbp-stat lbp-stat-prize"><div className="lbp-lbl">PRIZE</div><div className="lbp-prize">{sign}{fmt(prize, !coin && !Number.isInteger(prize))}</div></div>
           </div>
         );
@@ -1884,7 +1885,7 @@ function LbPodium({ rows, prizeField, wagerField, currency }) {
   );
 }
 
-function LbCardContent({ endDate, signupUrl, btnLabel, histBtn, timerSub, endedNote, prizeAmt, prizeColor, raceLbl, podium, children }) {
+function LbCardContent({ endDate, signupUrl, btnLabel, histBtn, timerSub, endedNote, prizeAmt, prizeColor, raceLbl, podium, wagerLbl, children }) {
   return (
     <>
       <div className="lb-race-meta">
@@ -1899,7 +1900,7 @@ function LbCardContent({ endDate, signupUrl, btnLabel, histBtn, timerSub, endedN
         </div>
       </div>
       {podium}
-      <div className="lb-tblhead"><span>RANK</span><span>USERNAME</span><span>WAGERED</span><span>PRIZE</span></div>
+      <div className="lb-tblhead"><span>RANK</span><span>USERNAME</span><span>{wagerLbl || 'WAGERED'}</span><span>PRIZE</span></div>
       <div className="lb-rows-wrap">{children}</div>
     </>
   );
@@ -1995,6 +1996,48 @@ function ReelsLeaderboard() {
   return (
     <LbCardContent endDate={meta && meta.end} signupUrl="https://amb.reels.io/niksi" btnLabel="SIGN UP" prizeAmt={<><span style={{color:'#fff'}}>$</span>{Math.round((meta && meta.totalPool) || 1000).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="BI-WEEKLY WAGER RACE" podium={<LbPodium rows={displayRows.slice(0, 3)} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#fff'}}/>}>
       <NewLbRows rows={displayRows.slice(3)} prizeField="prize" wagerField="wager" currency={{type:'usd',color:'#fff'}}/>
+    </LbCardContent>
+  );
+}
+
+// Cold.gg: the race the owner runs on cold.gg. Won by points, prizes in Cold.gg coins. Without a race the tab says one is coming.
+function ColdLeaderboard() {
+  const [data, setData] = React.useState(null);
+  React.useEffect(() => {
+    const load = () => fetch('/cold-leaderboard').then(r => r.json()).then(setData).catch(() => setData(d => d || { race: null, leaderboard: [] }));
+    load();
+    const iv = setInterval(load, 120000);
+    return () => clearInterval(iv);
+  }, []);
+  if (data === null) return <div className="loading">Loading...</div>;
+  const race = data.race;
+  if (!race) return (
+    <div className="lb-race-meta" style={{paddingBottom:40}}>
+      <div style={{textAlign:'center',margin:'22px auto 20px',maxWidth:460}}>
+        <span style={{display:'inline-block',background:'#3686ff',color:'#fff',padding:'5px 18px',borderRadius:8,fontFamily:"'Barlow Condensed',sans-serif",fontWeight:700,letterSpacing:'.08em',fontSize:13}}>LEADERBOARD COMING SOON</span>
+        <div style={{marginTop:14,fontSize:14,lineHeight:1.5,color:'rgba(255,255,255,.8)'}}>
+          A <strong style={{color:'#fff'}}>Cold.gg</strong> leaderboard is on its way. Sign up with code <strong style={{color:'#fff'}}>NIKSI</strong> now, so you are ready when it starts.
+        </div>
+      </div>
+      <div className="lb-meta-btns">
+        <a className="lb-meta-btn lb-meta-btn-signup" href="https://cold.gg/r/NIKSI" target="_blank" rel="noreferrer">SIGN UP ON COLD.GG</a>
+        <a className="lb-meta-btn lb-meta-btn-sec" href="/rewards">REWARDS</a>
+      </div>
+    </div>
+  );
+  const cur = {type:'coin', icon:'/assets/cold-icon.svg', wagerPlain:true, wagerLbl:'POINTS'};
+  const rows = race.prizes.map((amt, i) => data.leaderboard.find(r => r.position === i + 1)
+    || { position: i + 1, username: 'No active player yet', points: 0, prize: amt, placeholder: true });
+  const day = ms => new Date(ms).toLocaleDateString('en-GB', {day:'numeric', month:'short', timeZone:'UTC'}).toUpperCase();
+  const noteStyle = {textAlign:'center',fontFamily:"'Barlow Condensed',sans-serif",fontWeight:800,letterSpacing:'.14em',lineHeight:1.3};
+  const note = race.status === 'upcoming' ? <div style={noteStyle}><div style={{fontSize:'1.15rem',color:'#fff'}}>STARTS {day(race.start)}</div></div>
+    : race.status !== 'active' ? <div style={noteStyle}><div style={{fontSize:'1.15rem',color:'#fff'}}>RACE ENDED</div><div style={{fontSize:'.85rem',color:'var(--mu)'}}>{day(race.start)} - {day(race.end)}</div></div>
+    : null;
+  return (
+    <LbCardContent endDate={race.end} endedNote={note} signupUrl="https://cold.gg/r/NIKSI" btnLabel="SIGN UP" wagerLbl="POINTS"
+      prizeAmt={<><img src="/assets/cold-icon.svg" alt="" style={{height:'.72em',width:'auto',marginRight:'.22em',verticalAlign:'baseline'}}/>{Math.round(race.prizePool).toLocaleString('en-US')}</>} prizeColor="#fff" raceLbl="POINTS RACE · PRIZES IN COINS"
+      podium={<LbPodium rows={rows.slice(0, 3)} prizeField="prize" wagerField="points" currency={cur}/>}>
+      {rows.length > 3 && <NewLbRows rows={rows.slice(3)} prizeField="prize" wagerField="points" currency={cur}/>}
     </LbCardContent>
   );
 }
@@ -2583,7 +2626,7 @@ function CsgowinLeaderboard() {
 
 function LeaderboardsPage() {
   const { user, logout } = useUser();
-  const VALID_TABS = window.SHOW_CS2SKIN ? ['reels', 'krush', 'cs2skin'] : ['reels', 'krush']; // CS2Skin hidden 2026-12-29
+  const VALID_TABS = window.SHOW_CS2SKIN ? ['reels', 'cold', 'krush', 'cs2skin'] : ['reels', 'cold', 'krush']; // CS2Skin hidden 2026-12-29
   const [tab, setTab] = React.useState(() => {
     const t = new URLSearchParams(window.location.search).get('tab');
     return VALID_TABS.includes(t) ? t : 'gamba';
@@ -2632,6 +2675,9 @@ function LeaderboardsPage() {
             <button className={`lb-tab${tab==='reels'?' active':''}`} onClick={() => changeTab('reels')}>
               <img src="/assets/reels.png" alt="Reels" onError={e=>e.target.style.display='none'}/>
             </button>
+            <button className={`lb-tab${tab==='cold'?' active':''}`} onClick={() => changeTab('cold')}>
+              <img src="/assets/cold.svg" alt="Cold.gg" onError={e=>e.target.style.display='none'}/>
+            </button>
             {window.SHOW_CS2SKIN && <button className={`lb-tab${tab==='cs2skin'?' active':''}`} onClick={() => changeTab('cs2skin')}>
               <img src="/assets/cs2skin.png" alt="CS2Skin" onError={e=>e.target.style.display='none'}/>
             </button>}
@@ -2639,6 +2685,7 @@ function LeaderboardsPage() {
           </div>
           <div style={{display: tab === 'gamba' ? 'block' : 'none'}}><GambaLeaderboard/></div>
           <div style={{display: tab === 'reels' ? 'block' : 'none'}}><ReelsLeaderboard/></div>
+          <div style={{display: tab === 'cold' ? 'block' : 'none'}}><ColdLeaderboard/></div>
           <div style={{display: tab === 'cs2skin' ? 'block' : 'none'}}><Cs2skinLeaderboard/></div>
         </div>
       </div>
