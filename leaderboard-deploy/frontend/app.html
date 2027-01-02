@@ -1518,6 +1518,7 @@ function HeroCarousel() {
     // Clan.gg: casino from the CS2Skin team, partner since 2027-01-02
     SLIDES.splice(2, 0, {rgb:'255,45,155', color:'#ff2d9b', base:[18,5,12], tag:'New Partner', title:'CLAN.GG', line:'NEW CASINO', desc:'Sign up with code NIKSI',
         cta:'SIGN UP', href:'https://clan.gg/?ref=NIKSI', ext:true, logo:'/assets/clan-icon.png'});
+    if (!window.SHOW_GAMBA) { const gi = SLIDES.findIndex(x => /gamba/.test(x.logo || '')); if (gi >= 0) SLIDES.splice(gi, 1); } // Gamba hidden 2027-01-02
     const total = SLIDES.length;
     const totalRef = React.useRef(total);
     totalRef.current = total;
@@ -1685,14 +1686,14 @@ function HeroCarousel() {
         bigImg:'/assets/clan.png',
         signupHref:'https://clan.gg/?ref=NIKSI', signupExt:true,
       },
-      {
+      ...(window.SHOW_GAMBA ? [{
         logo:'/assets/gamba2.png', color:'#22c55e',
         prize:'$500', lbType:'WEEKLY',
         perks:['65% COMMISSION SHARE'],
         bigImg:'/assets/gamba2.png',
         signupHref:'https://gamba.com?c=niksi', signupExt:true,
         lbHref:'/leaderboards',
-      },
+      },] : []), // Gamba hidden 2027-01-02
 
     ];
 
@@ -2676,9 +2677,10 @@ function CsgowinLeaderboard() {
 function LeaderboardsPage() {
   const { user, logout } = useUser();
   const VALID_TABS = ['reels', 'cold', 'krush'];
+  const DEFAULT_TAB = window.SHOW_GAMBA ? 'gamba' : 'reels'; // Gamba hidden 2027-01-02
   const [tab, setTab] = React.useState(() => {
     const t = new URLSearchParams(window.location.search).get('tab');
-    return VALID_TABS.includes(t) ? t : 'gamba';
+    return VALID_TABS.includes(t) ? t : DEFAULT_TAB;
   });
   const [krushActive, setKrushActive] = React.useState(false);
   const [krushEnded, setKrushEnded] = React.useState(false);
@@ -2693,7 +2695,7 @@ function LeaderboardsPage() {
   React.useEffect(() => {
     function onPop() {
       const t = new URLSearchParams(window.location.search).get('tab');
-      setTab(VALID_TABS.includes(t) ? t : 'gamba');
+      setTab(VALID_TABS.includes(t) ? t : DEFAULT_TAB);
     }
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -2708,7 +2710,7 @@ function LeaderboardsPage() {
       setKrushActive(!!d.active);
       setKrushEnded(ended);
       if (d.totalPool) setKrushAmt(Math.round(d.totalPool));
-      if (!d.active && !ended && tab === 'krush') setTab('gamba');
+      if (!d.active && !ended && tab === 'krush') setTab(DEFAULT_TAB);
     }).catch(() => {});
   }, []);
 
@@ -2718,9 +2720,9 @@ function LeaderboardsPage() {
       <div className="wrap">
         <div className="lb-card f1">
           <div className="lb-tabs">
-            <button className={`lb-tab${tab==='gamba'?' active':''}`} onClick={() => changeTab('gamba')}>
+            {window.SHOW_GAMBA && <button className={`lb-tab${tab==='gamba'?' active':''}`} onClick={() => changeTab('gamba')}>
               <img src="/assets/gamba2.png" alt="Gamba" onError={e=>e.target.style.display='none'}/>
-            </button>
+            </button>}
             <button className={`lb-tab${tab==='reels'?' active':''}`} onClick={() => changeTab('reels')}>
               <img src="/assets/reels.png" alt="Reels" onError={e=>e.target.style.display='none'}/>
             </button>
@@ -2729,7 +2731,7 @@ function LeaderboardsPage() {
             </button>
 
           </div>
-          <div style={{display: tab === 'gamba' ? 'block' : 'none'}}><GambaLeaderboard/></div>
+          {window.SHOW_GAMBA && <div style={{display: tab === 'gamba' ? 'block' : 'none'}}><GambaLeaderboard/></div>}
           <div style={{display: tab === 'reels' ? 'block' : 'none'}}><ReelsLeaderboard/></div>
           <div style={{display: tab === 'cold' ? 'block' : 'none'}}><ColdLeaderboard/></div>
         </div>
@@ -5190,7 +5192,7 @@ function RewardsPage() {
   const ExtIc = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{width:11,height:11}}><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>;
 
   const platforms = [
-    {
+    ...(window.SHOW_GAMBA ? [{
       logo: '/assets/gamba2.png', color: '#22c55e',
       prize: '$500', raceType: 'WEEKLY WAGER RACE',
       signupHref: 'https://gamba.com?c=niksi',
@@ -5198,7 +5200,7 @@ function RewardsPage() {
         '65% commission share',
         '$500 weekly leaderboard race',
       ],
-    },
+    },] : []), // Gamba hidden 2027-01-02
     {
       logo: '/assets/cold.svg', color: '#3686ff',
       prize: 'NEW', raceType: 'CS2 CASE OPENING',
