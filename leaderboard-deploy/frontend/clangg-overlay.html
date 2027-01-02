@@ -9,7 +9,8 @@
        Same windows as the other overlays, so the OBS sources stay where they are: game 1483x834 at 16,16 (see-through),
        chat panel 393x1048 at 1515,16 (dark, put the chat on top of it). ?cam=1 adds a camera window (352x198 at 16,866),
        ?guide paints the windows grey with their sizes. Sized from the width, so 16:9 at any size works.
-       The right end of the bar holds Clan.gg's own animated panel (CREATE / COMPETE / CONQUER), cut so it stays inside the bar.
+       The bottom bar runs straight into the chat panel with no gap or line between them (one L-shaped surface), so the owner can
+       lay his own animated Clan.gg panel across the corner in OBS. The overlay itself holds no video.
        The one moving thing is a slow turn of faint rays behind the bar and the chat panel, like the rays in the Clan.gg logo. */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html { font-size: calc(100vw / 192); }
@@ -32,21 +33,18 @@
     .panel > * { position: relative; }
 
     /* bottom bar: logo and code; the right end stays empty for the owner's own panel */
-    .bar { left: 38.4rem; top: 86.6rem; width: 111.5rem; height: 19.8rem; overflow: hidden;
-      display: flex; align-items: center; justify-content: center; gap: 4.5rem; padding-right: 40rem;
+    .bar { left: 38.4rem; top: 86.6rem; width: 113.3rem; height: 19.8rem; overflow: hidden; z-index: 2;
+      border-right: none; border-top-right-radius: 0; border-bottom-right-radius: 0;
+      display: flex; align-items: center; justify-content: center; gap: 4.5rem; padding-right: 24rem;
       border-bottom: .5rem solid #ff2d9b;
       background:
         radial-gradient(ellipse 45% 130% at 50% 115%, rgba(255,45,155,.26) 0%, transparent 70%),
-        linear-gradient(180deg, #1d1a20 0%, #121014 100%); }
-    .nocam .bar { left: 1.6rem; width: 148.3rem; gap: 10rem; }
+        linear-gradient(180deg, #151318 0%, #121014 100%); }
+    .nocam .bar { left: 1.6rem; width: 150.1rem; gap: 10rem; }
     .bar > * { opacity: 0; transform: translateY(.9rem); transition: opacity .6s ease, transform .6s ease; }
     .ready .bar > * { opacity: 1; transform: none; }
     .ready .bar > .code { transition-delay: .3s; }
     .logo { height: 14.4rem; width: auto; display: block; flex-shrink: 0; }
-    /* the video is 1130x560 with its picture at about 180-975 x 60-435; shown at half size and cut to that picture */
-    .bar > .vid { position: absolute; right: .6rem; top: .1rem; width: 40.6rem; height: 19.2rem; overflow: hidden; }
-    .vid video { position: absolute; left: -8.7rem; top: -2.8rem; width: 56.5rem; height: 28rem; display: block; }
-    .ready .bar > .vid { transition-delay: .3s; }
     .code { display: flex; flex-direction: column; align-items: center; gap: .8rem; flex-shrink: 0; }
     .kicker { font-size: 1.9rem; font-weight: 700; letter-spacing: .3em; line-height: 1; color: #3ddc84; padding-left: .3em; white-space: nowrap; }
     .big { font-size: 8.4rem; font-weight: 800; letter-spacing: .12em; line-height: .86; padding-left: .12em; white-space: nowrap; color: #fff;
@@ -54,7 +52,7 @@
 
     /* side panel: dark and empty, made for the chat */
     /* same light as the bar: a glow from the bottom edge, with the rays fanning up from it and fading out */
-    .side { left: 151.5rem; top: 1.6rem; width: 39.3rem; height: 104.8rem; border-bottom: .5rem solid #ff2d9b;
+    .side { left: 151.5rem; top: 1.6rem; width: 39.3rem; height: 104.8rem; border-bottom: .5rem solid #ff2d9b; border-bottom-left-radius: 0;
       background:
         radial-gradient(ellipse 110% 26% at 50% 103%, rgba(255,45,155,.26) 0%, transparent 70%),
         linear-gradient(180deg, #1d1a20 0%, #121014 100%); }
@@ -86,7 +84,6 @@
         <div class="kicker" id="kicker">USE CODE</div>
         <div class="big" id="big">NIKSI</div>
       </div>
-      <div class="vid"><video src="/assets/clan-panels.webm" autoplay loop muted playsinline></video></div>
     </div>
 
     <div class="panel side"></div>
