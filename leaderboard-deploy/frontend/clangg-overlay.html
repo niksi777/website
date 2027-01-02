@@ -9,7 +9,8 @@
        Same windows as the other overlays, so the OBS sources stay where they are: game 1483x834 at 16,16 (see-through),
        chat panel 393x1048 at 1515,16 (dark, put the chat on top of it). ?cam=1 adds a camera window (352x198 at 16,866),
        ?guide paints the windows grey with their sizes. Sized from the width, so 16:9 at any size works.
-       The one moving thing is Clan.gg's own panel video (CREATE / COMPETE / CONQUER) in the middle of the bar. */
+       The right end of the bar (about 400 wide) is left empty for the owner's own animated Clan.gg panel, placed in OBS.
+       The one moving thing is a slow turn of faint rays behind the bar and the chat panel, like the rays in the Clan.gg logo. */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html { font-size: calc(100vw / 192); }
     html, body { width: 100vw; height: 56.25vw; overflow: hidden; background: transparent; }
@@ -21,24 +22,27 @@
     .nocam .guide.g-cam { display: none; }
 
     .panel { position: absolute; border-radius: 1.6rem; border: .1rem solid rgba(255,45,155,.5);
-      background: linear-gradient(180deg, #1d1a20 0%, #121014 100%); }
+      background: linear-gradient(180deg, #1d1a20 0%, #121014 100%); overflow: hidden; }
+    /* faint rays that turn slowly, one turn in four minutes */
+    .panel::before { content: ""; position: absolute; left: 50%; top: 50%; width: 260rem; height: 260rem; margin: -130rem 0 0 -130rem; pointer-events: none;
+      background: repeating-conic-gradient(from 0deg, rgba(255,45,155,.06) 0deg 6deg, transparent 6deg 12deg);
+      -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.55) 30%, transparent 62%); mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.55) 30%, transparent 62%);
+      animation: rays 240s linear infinite; }
+    @keyframes rays { to { transform: rotate(360deg); } }
+    .panel > * { position: relative; }
 
-    /* bottom bar: logo, the panel video, the code */
+    /* bottom bar: logo and code; the right end stays empty for the owner's own panel */
     .bar { left: 38.4rem; top: 86.6rem; width: 111.5rem; height: 19.8rem; overflow: hidden;
-      display: flex; align-items: center; justify-content: center; gap: 3.4rem;
+      display: flex; align-items: center; justify-content: center; gap: 4.5rem; padding-right: 40rem;
       border-bottom: .5rem solid #ff2d9b;
       background:
         radial-gradient(ellipse 45% 130% at 50% 115%, rgba(255,45,155,.26) 0%, transparent 70%),
         linear-gradient(180deg, #1d1a20 0%, #121014 100%); }
-    .nocam .bar { left: 1.6rem; width: 148.3rem; gap: 9rem; }
+    .nocam .bar { left: 1.6rem; width: 148.3rem; gap: 10rem; }
     .bar > * { opacity: 0; transform: translateY(.9rem); transition: opacity .6s ease, transform .6s ease; }
     .ready .bar > * { opacity: 1; transform: none; }
-    .ready .bar > .vid { transition-delay: .15s; }
     .ready .bar > .code { transition-delay: .3s; }
-    .logo { height: 9.6rem; width: auto; display: block; flex-shrink: 0; }
-    /* the video is 1130x560 with its picture at about 180-975 x 60-435; shown at half size and cut to that picture */
-    .vid { position: relative; width: 40.6rem; height: 19.3rem; overflow: hidden; flex-shrink: 0; }
-    .vid video { position: absolute; left: -8.7rem; top: -2.7rem; width: 56.5rem; height: 28rem; display: block; }
+    .logo { height: 14.4rem; width: auto; display: block; flex-shrink: 0; }
     .code { display: flex; flex-direction: column; align-items: center; gap: .8rem; flex-shrink: 0; }
     .kicker { font-size: 1.9rem; font-weight: 700; letter-spacing: .3em; line-height: 1; color: #3ddc84; padding-left: .3em; white-space: nowrap; }
     .big { font-size: 8.4rem; font-weight: 800; letter-spacing: .12em; line-height: .86; padding-left: .12em; white-space: nowrap; color: #fff;
@@ -68,12 +72,13 @@
 
     <div class="panel bar">
       <img class="logo" src="/assets/clan.png" alt="CLAN.GG"/>
-      <div class="vid"><video id="vid" src="/assets/clan-panels.webm" autoplay loop muted playsinline></video></div>
       <div class="code">
         <div class="kicker" id="kicker">USE CODE</div>
         <div class="big" id="big">NIKSI</div>
       </div>
     </div>
+
+    <div class="guide g-own" style="left:110.5rem; top:87.6rem; width:38.4rem; height:17.8rem; font-size:2.4rem">YOUR PANEL</div>
 
     <div class="panel side"></div>
   </div>
@@ -84,7 +89,7 @@
     var ov = document.getElementById('ov');
     if (!cam) ov.classList.add('nocam');
     if (qs.has('guide')) ov.classList.add('show-guide');
-    if (qs.has('still')) { document.body.classList.add('still'); var v = document.getElementById('vid'); v.removeAttribute('autoplay'); v.pause(); v.currentTime = Number(qs.get('still')) || 2; }
+    if (qs.has('still')) document.body.classList.add('still');
 
     // plate: everything except the windows; then a frame around each window
     function rr(x, y, w, h, r) {
