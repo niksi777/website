@@ -1515,9 +1515,9 @@ function HeroCarousel() {
     // Cold.gg: CS2 case site, partner since 2027-01-01
     SLIDES.splice(1, 0, {rgb:'54,134,255', color:'#3686ff', base:[5,9,20], tag:'New Partner', title:'COLD.GG', line:'CS2 CASE OPENING', desc:'Sign up with code NIKSI',
         cta:'SIGN UP', href:'https://cold.gg/r/NIKSI', ext:true, logo:'/assets/cold-icon.svg'});
-    if (window.SHOW_CS2SKIN) SLIDES.push(
-      {rgb:'124,58,237', color:'#a78bfa', base:[9,6,18], tag:'New Partner', title:'CS2SKIN', line:'LEADERBOARD COMING SOON', desc:'Sign up with code NIKSI',
-        cta:'SIGN UP', href:'https://cs2skin.com/r/NIKSI', ext:true, logo:'/assets/cs2skin.png'});
+    // Clan.gg: casino from the CS2Skin team, partner since 2027-01-02
+    SLIDES.splice(2, 0, {rgb:'255,45,155', color:'#ff2d9b', base:[18,5,12], tag:'New Partner', title:'CLAN.GG', line:'NEW CASINO', desc:'Sign up with code NIKSI',
+        cta:'SIGN UP', href:'https://clan.gg/?ref=NIKSI', ext:true, logo:'/assets/clan-icon.png'});
     const total = SLIDES.length;
     const totalRef = React.useRef(total);
     totalRef.current = total;
@@ -1679,6 +1679,13 @@ function HeroCarousel() {
         signupHref:'https://cold.gg/r/NIKSI', signupExt:true,
       },
       {
+        logo:'/assets/clan.png', color:'#ff2d9b', isNew:true,
+        title:'NEW', subtitle:'CASINO',
+        perks:['SIGN UP THROUGH MY LINK'],
+        bigImg:'/assets/clan.png',
+        signupHref:'https://clan.gg/?ref=NIKSI', signupExt:true,
+      },
+      {
         logo:'/assets/gamba2.png', color:'#22c55e',
         prize:'$500', lbType:'WEEKLY',
         perks:['65% COMMISSION SHARE'],
@@ -1686,16 +1693,8 @@ function HeroCarousel() {
         signupHref:'https://gamba.com?c=niksi', signupExt:true,
         lbHref:'/leaderboards',
       },
-      {
-        logo:'/assets/cs2skin.png', color:'#a78bfa', isNew:true,
-        title:'LEADERBOARD', subtitle:'COMING SOON',
-        perks:['SIGN UP THROUGH MY LINK'],
-        bigImg:'/assets/cs2skin.png',
-        signupHref:'https://cs2skin.com/r/NIKSI', signupExt:true,
-        lbHref:'/leaderboards?tab=cs2skin',
-      },
 
-    ].filter(p => window.SHOW_CS2SKIN || !/cs2skin/.test(p.logo)); // CS2Skin hidden 2026-12-29
+    ];
 
     return (
       <div className="plat-section f3">
@@ -2107,24 +2106,6 @@ function ColdLeaderboard() {
       podium={<LbPodium rows={rows.slice(0, 3)} prizeField="prize" wagerField="points" currency={cur}/>}>
       {rows.length > 3 && <NewLbRows rows={rows.slice(3)} prizeField="prize" wagerField="points" currency={cur}/>}
     </LbCardContent>
-  );
-}
-
-// CS2Skin is a partner without a leaderboard yet: the tab says one is coming and has the sign-up link
-function Cs2skinLeaderboard() {
-  return (
-    <div className="lb-race-meta" style={{paddingBottom:40}}>
-      <div style={{textAlign:'center',margin:'22px auto 20px',maxWidth:460}}>
-        <span style={{display:'inline-block',background:'#7c3aed',color:'#fff',padding:'5px 18px',borderRadius:8,fontFamily:"'Barlow Condensed',sans-serif",fontWeight:700,letterSpacing:'.08em',fontSize:13}}>LEADERBOARD COMING SOON</span>
-        <div style={{marginTop:14,fontSize:14,lineHeight:1.5,color:'rgba(255,255,255,.8)'}}>
-          A <strong style={{color:'#fff'}}>CS2Skin</strong> leaderboard is on its way. Sign up with code <strong style={{color:'#fff'}}>NIKSI</strong> now, so you are ready when it starts.
-        </div>
-      </div>
-      <div className="lb-meta-btns">
-        <a className="lb-meta-btn lb-meta-btn-signup" href="https://cs2skin.com/r/NIKSI" target="_blank" rel="noreferrer">SIGN UP ON CS2SKIN</a>
-        <a className="lb-meta-btn lb-meta-btn-sec" href="/rewards">REWARDS</a>
-      </div>
-    </div>
   );
 }
 
@@ -2694,7 +2675,7 @@ function CsgowinLeaderboard() {
 
 function LeaderboardsPage() {
   const { user, logout } = useUser();
-  const VALID_TABS = window.SHOW_CS2SKIN ? ['reels', 'cold', 'krush', 'cs2skin'] : ['reels', 'cold', 'krush']; // CS2Skin hidden 2026-12-29
+  const VALID_TABS = ['reels', 'cold', 'krush'];
   const [tab, setTab] = React.useState(() => {
     const t = new URLSearchParams(window.location.search).get('tab');
     return VALID_TABS.includes(t) ? t : 'gamba';
@@ -2746,15 +2727,11 @@ function LeaderboardsPage() {
             <button className={`lb-tab${tab==='cold'?' active':''}`} onClick={() => changeTab('cold')}>
               <img src="/assets/cold.svg" alt="Cold.gg" onError={e=>e.target.style.display='none'}/>
             </button>
-            {window.SHOW_CS2SKIN && <button className={`lb-tab${tab==='cs2skin'?' active':''}`} onClick={() => changeTab('cs2skin')}>
-              <img src="/assets/cs2skin.png" alt="CS2Skin" onError={e=>e.target.style.display='none'}/>
-            </button>}
 
           </div>
           <div style={{display: tab === 'gamba' ? 'block' : 'none'}}><GambaLeaderboard/></div>
           <div style={{display: tab === 'reels' ? 'block' : 'none'}}><ReelsLeaderboard/></div>
           <div style={{display: tab === 'cold' ? 'block' : 'none'}}><ColdLeaderboard/></div>
-          <div style={{display: tab === 'cs2skin' ? 'block' : 'none'}}><Cs2skinLeaderboard/></div>
         </div>
       </div>
 
@@ -4631,7 +4608,7 @@ function fmt(s){return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;}
               <div className="form-group">
                 <label className="lbl">Platform</label>
                 <select className="inp-sm" value={platform} onChange={e=>setPlatform(e.target.value)} style={{cursor:'pointer'}}>
-                  <option>CS2Skin</option>
+                  <option>Clan.gg</option>
                   <option>Gamba</option>
                   <option>Other</option>
                 </select>
@@ -5223,21 +5200,21 @@ function RewardsPage() {
       ],
     },
     {
-      logo: '/assets/cs2skin.png', color: '#7c3aed',
-      prize: 'SOON', raceType: 'LEADERBOARD COMING SOON',
-      signupHref: 'https://cs2skin.com/r/NIKSI',
-      perks: [
-        'Sign up with code NIKSI',
-        'Leaderboard coming soon',
-      ],
-    },
-    {
       logo: '/assets/cold.svg', color: '#3686ff',
       prize: 'NEW', raceType: 'CS2 CASE OPENING',
       signupHref: 'https://cold.gg/r/NIKSI',
       perks: [
         'Sign up with code NIKSI',
         'Cases, Battles, Double and Upgrader',
+      ],
+    },
+    {
+      logo: '/assets/clan.png', color: '#ff2d9b',
+      prize: 'NEW', raceType: 'CASINO',
+      signupHref: 'https://clan.gg/?ref=NIKSI',
+      perks: [
+        'Sign up with code NIKSI',
+        'Clans, Missions, Rewards and VS Battles',
       ],
     },
     {
@@ -5249,7 +5226,7 @@ function RewardsPage() {
         '$1,250 leaderboard race + 30 days of giveaways',
       ],
     },
-  ].filter(p => window.SHOW_CS2SKIN || !/cs2skin/.test(p.logo)); // CS2Skin hidden 2026-12-29
+  ];
 
   return (
     <>

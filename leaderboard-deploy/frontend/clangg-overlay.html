@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"/>
+  <title>Clan.gg stream overlay</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet"/>
+  <style>
+    /* Stream overlay for Clan.gg streams. Made for a 1920x1080 browser source placed on top of everything.
+       Same windows as the other overlays, so the OBS sources stay where they are: game 1483x834 at 16,16 (see-through),
+       chat panel 393x1048 at 1515,16 (dark, put the chat on top of it). ?cam=1 adds a camera window (352x198 at 16,866),
+       ?guide paints the windows grey with their sizes. Sized from the width, so 16:9 at any size works.
+       The one moving thing is Clan.gg's own panel video (CREATE / COMPETE / CONQUER) in the middle of the bar. */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: calc(100vw / 192); }
+    html, body { width: 100vw; height: 56.25vw; overflow: hidden; background: transparent; }
+    .ov { position: relative; width: 192rem; height: 108rem; font-family: 'Barlow Condensed', sans-serif; color: #fff; text-align: center; }
+    .ov > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    .guide { position: absolute; display: none; align-items: center; justify-content: center; background: #3b3f46; color: #c9ced6; font-size: 3rem; font-weight: 700; letter-spacing: .1em; border-radius: 1.4rem; }
+    .show-guide .guide { display: flex; }
+    .nocam .guide.g-cam { display: none; }
+
+    .panel { position: absolute; border-radius: 1.6rem; border: .1rem solid rgba(255,45,155,.5);
+      background: linear-gradient(180deg, #1d1a20 0%, #121014 100%); }
+
+    /* bottom bar: logo, the panel video, the code */
+    .bar { left: 38.4rem; top: 86.6rem; width: 111.5rem; height: 19.8rem; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; gap: 3.4rem;
+      border-bottom: .5rem solid #ff2d9b;
+      background:
+        radial-gradient(ellipse 45% 130% at 50% 115%, rgba(255,45,155,.26) 0%, transparent 70%),
+        linear-gradient(180deg, #1d1a20 0%, #121014 100%); }
+    .nocam .bar { left: 1.6rem; width: 148.3rem; gap: 9rem; }
+    .bar > * { opacity: 0; transform: translateY(.9rem); transition: opacity .6s ease, transform .6s ease; }
+    .ready .bar > * { opacity: 1; transform: none; }
+    .ready .bar > .vid { transition-delay: .15s; }
+    .ready .bar > .code { transition-delay: .3s; }
+    .logo { height: 9.6rem; width: auto; display: block; flex-shrink: 0; }
+    /* the video is 1130x560 with its picture at about 180-975 x 60-435; shown at half size and cut to that picture */
+    .vid { position: relative; width: 40.6rem; height: 19.3rem; overflow: hidden; flex-shrink: 0; }
+    .vid video { position: absolute; left: -8.7rem; top: -2.7rem; width: 56.5rem; height: 28rem; display: block; }
+    .code { display: flex; flex-direction: column; align-items: center; gap: .8rem; flex-shrink: 0; }
+    .kicker { font-size: 1.9rem; font-weight: 700; letter-spacing: .3em; line-height: 1; color: #3ddc84; padding-left: .3em; white-space: nowrap; }
+    .big { font-size: 8.4rem; font-weight: 800; letter-spacing: .12em; line-height: .86; padding-left: .12em; white-space: nowrap; color: #fff;
+      filter: drop-shadow(0 0 1.4rem rgba(255,45,155,.7)); }
+
+    /* side panel: dark and empty, made for the chat */
+    .side { left: 151.5rem; top: 1.6rem; width: 39.3rem; height: 104.8rem; }
+    .show-guide .side::after { content: "CHAT 393 x 1048"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #77707c; font-size: 3rem; font-weight: 700; letter-spacing: .1em; }
+
+    .still * { transition: none !important; animation: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ov" id="ov">
+    <!-- the plate with the windows cut out, and a frame around each window -->
+    <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18151b"/><stop offset="1" stop-color="#0c0a0e"/></linearGradient>
+        <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6dbb"/><stop offset=".5" stop-color="#ff2d9b"/><stop offset="1" stop-color="#b3136a"/></linearGradient>
+      </defs>
+      <path id="plate-path" fill="url(#plate)" fill-rule="evenodd"/>
+      <g id="frames" fill="none"></g>
+    </svg>
+    <div class="guide" style="left:1.6rem; top:1.6rem; width:148.3rem; height:83.4rem">GAME 1483 x 834</div>
+    <div class="guide g-cam" style="left:1.6rem; top:86.6rem; width:35.2rem; height:19.8rem">CAMERA 352 x 198</div>
+
+    <div class="panel bar">
+      <img class="logo" src="/assets/clan.png" alt="CLAN.GG"/>
+      <div class="vid"><video id="vid" src="/assets/clan-panels.webm" autoplay loop muted playsinline></video></div>
+      <div class="code">
+        <div class="kicker" id="kicker">USE CODE</div>
+        <div class="big" id="big">NIKSI</div>
+      </div>
+    </div>
+
+    <div class="panel side"></div>
+  </div>
+
+  <script>
+    var qs = new URLSearchParams(location.search);
+    var cam = qs.get('cam') === '1';
+    var ov = document.getElementById('ov');
+    if (!cam) ov.classList.add('nocam');
+    if (qs.has('guide')) ov.classList.add('show-guide');
+    if (qs.has('still')) { document.body.classList.add('still'); var v = document.getElementById('vid'); v.removeAttribute('autoplay'); v.pause(); v.currentTime = Number(qs.get('still')) || 2; }
+
+    // plate: everything except the windows; then a frame around each window
+    function rr(x, y, w, h, r) {
+      return 'M' + (x + r) + ' ' + y + 'h' + (w - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r + 'v' + (h - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 -' + r + ' ' + r +
+        'h-' + (w - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 -' + r + ' -' + r + 'v-' + (h - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' -' + r + 'z';
+    }
+    var wins = [[16, 16, 1483, 834]];
+    if (cam) wins.push([16, 866, 352, 198]);
+    document.getElementById('plate-path').setAttribute('d', 'M0 0h1920v1080h-1920z' + wins.map(function (w) { return rr(w[0], w[1], w[2], w[3], 14); }).join(''));
+    document.getElementById('frames').innerHTML = wins.map(function (w) {
+      return '<path d="' + rr(w[0] - 2, w[1] - 2, w[2] + 4, w[3] + 4, 16) + '" stroke="url(#frame)" stroke-width="4"/>';
+    }).join('');
+    ov.classList.add('ready');
+  </script>
+</body>
+</html>
