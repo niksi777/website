@@ -9,7 +9,7 @@
        Same windows as the other overlays, so the OBS sources stay where they are: game 1483x834 at 16,16 (see-through),
        chat panel 393x1048 at 1515,16 (dark, put the chat on top of it). ?cam=1 adds a camera window (352x198 at 16,866),
        ?guide paints the windows grey with their sizes. Sized from the width, so 16:9 at any size works.
-       The right end of the bar (about 400 wide) is left empty for the owner's own animated Clan.gg panel, placed in OBS.
+       The right end of the bar holds Clan.gg's own animated panel (CREATE / COMPETE / CONQUER), cut so it stays inside the bar.
        The one moving thing is a slow turn of faint rays behind the bar and the chat panel, like the rays in the Clan.gg logo. */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html { font-size: calc(100vw / 192); }
@@ -43,6 +43,10 @@
     .ready .bar > * { opacity: 1; transform: none; }
     .ready .bar > .code { transition-delay: .3s; }
     .logo { height: 14.4rem; width: auto; display: block; flex-shrink: 0; }
+    /* the video is 1130x560 with its picture at about 180-975 x 60-435; shown at half size and cut to that picture */
+    .bar > .vid { position: absolute; right: .6rem; top: .1rem; width: 40.6rem; height: 19.2rem; overflow: hidden; }
+    .vid video { position: absolute; left: -8.7rem; top: -2.8rem; width: 56.5rem; height: 28rem; display: block; }
+    .ready .bar > .vid { transition-delay: .3s; }
     .code { display: flex; flex-direction: column; align-items: center; gap: .8rem; flex-shrink: 0; }
     .kicker { font-size: 1.9rem; font-weight: 700; letter-spacing: .3em; line-height: 1; color: #3ddc84; padding-left: .3em; white-space: nowrap; }
     .big { font-size: 8.4rem; font-weight: 800; letter-spacing: .12em; line-height: .86; padding-left: .12em; white-space: nowrap; color: #fff;
@@ -82,9 +86,8 @@
         <div class="kicker" id="kicker">USE CODE</div>
         <div class="big" id="big">NIKSI</div>
       </div>
+      <div class="vid"><video src="/assets/clan-panels.webm" autoplay loop muted playsinline></video></div>
     </div>
-
-    <div class="guide g-own" style="left:110.5rem; top:87.6rem; width:38.4rem; height:17.8rem; font-size:2.4rem">YOUR PANEL</div>
 
     <div class="panel side"></div>
   </div>
