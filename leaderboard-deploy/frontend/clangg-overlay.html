@@ -49,7 +49,13 @@
       filter: drop-shadow(0 0 1.4rem rgba(255,45,155,.7)); }
 
     /* side panel: dark and empty, made for the chat */
-    .side { left: 151.5rem; top: 1.6rem; width: 39.3rem; height: 104.8rem; }
+    /* same light as the bar: a glow from the bottom edge, with the rays fanning up from it and fading out */
+    .side { left: 151.5rem; top: 1.6rem; width: 39.3rem; height: 104.8rem; border-bottom: .5rem solid #ff2d9b;
+      background:
+        radial-gradient(ellipse 110% 26% at 50% 103%, rgba(255,45,155,.26) 0%, transparent 70%),
+        linear-gradient(180deg, #1d1a20 0%, #121014 100%); }
+    .side::before { top: 100%; width: 120rem; height: 120rem; margin: -60rem 0 0 -60rem;
+      -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.5) 28%, transparent 58%); mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.5) 28%, transparent 58%); }
     .show-guide .side::after { content: "CHAT 393 x 1048"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
       color: #77707c; font-size: 3rem; font-weight: 700; letter-spacing: .1em; }
 
